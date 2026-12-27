@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0d0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Obsidienne — Habitudes & Budget</title>
+  <style>
+    :root {
+      --bg: #0d0d0f;
+      --surface: #17171b;
+      --surface-2: #202026;
+      --border: #2c2c35;
+      --text: #f4f4f6;
+      --muted: #9b9ba8;
+      --accent: #f28524;
+      --accent-soft: rgba(242, 133, 36, 0.16);
+      --ok: #27b376;
+      --warn: #f5b041;
+      --danger: #e05252;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 88px;
+    }
+    .privacy .money-val { filter: blur(7px); user-select: none; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(13, 13, 15, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--accent); color: #111; font-weight: 800;
+      display: grid; place-items: center; font-size: 17px;
+    }
+    .title { font-weight: 700; font-size: 17px; line-height: 1.1; }
+    .subtitle { font-size: 12px; color: var(--muted); }
+    .pill {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 600;
+      color: var(--text); cursor: pointer;
+    }
+    .pill.accent { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    main { max-width: 780px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; display: grid; gap: 12px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 560px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+    .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    h2, h3 { margin: 0; font-size: 16px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .bar { height: 9px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .bar > span { display: block; height: 100%; background: var(--accent); transition: width .25s ease; }
+    button {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 14px; cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #111; border-color: var(--accent); }
+    button.danger { background: rgba(224, 82, 82, 0.14); color: #ff8686; border-color: rgba(224, 82, 82, 0.45); }
+    button.small { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+    input, select, textarea {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; font-size: 14px;
+    }
+    .habit-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 13px; padding: 12px;
+    }
+    .check {
+      width: 28px; height: 28px; border-radius: 9px; border: 2px solid var(--accent);
+      display: grid; place-items: center; cursor: pointer; flex-shrink: 0; font-weight: 800;
+    }
+    .check.done { background: var(--accent); color: #111; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .chip {
+      white-space: nowrap; padding: 7px 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-2); font-size: 13px; cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
+    .heatmap { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+    .heat-cell { aspect-ratio: 1; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); }
+    .heat-cell.l1 { background: rgba(242, 133, 36, 0.3); }
+    .heat-cell.l2 { background: rgba(242, 133, 36, 0.62); }
+    .heat-cell.l3 { background: var(--accent); }
+    .heat-cell.freeze { border-color: #5bc0de; box-shadow: inset 0 0 0 2px rgba(91, 192, 222, 0.55); }
+    nav.bottom {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 25;
+      background: rgba(17, 17, 21, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      background: transparent; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 11px; padding: 6px 2px; border-radius: 10px;
+    }
+    .nav-btn.active { color: var(--accent); background: var(--accent-soft); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 50;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 480px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 18px; padding: 18px; display: grid; gap: 12px;
+      max-height: 88vh; overflow: auto;
+    }
+    .toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      background: var(--surface-2); border: 1px solid var(--accent); color: var(--text);
+      padding: 10px 16px; border-radius: 999px; font-size: 13px; z-index: 70; display: none;
+    }
+    .toast.show { display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">O</div>
+      <div>
+        <div class="title">Obsidienne</div>
+        <div class="subtitle" id="dateLabel"></div>
+      </div>
+    </div>
+    <div class="row" style="gap:6px;">
+      <button class="pill" id="privacyBtn" onclick="togglePrivacy()">Masquer</button>
+      <button class="pill accent" id="xpPill" onclick="switchTab('stats')">Niv. 1 • 0 XP</button>
+    </div>
+  </header>
+
+  <div class="toast" id="toast"></div>
+  <main id="app"></main>
+
+  <nav class="bottom">
+    <button class="nav-btn active" data-tab="today" onclick="switchTab('today')"><span>📅</span><span>Aujourd'hui</span></button>
+    <button class="nav-btn" data-tab="categories" onclick="switchTab('categories')"><span>🗂️</span><span>Catégories</span></button>
+    <button class="nav-btn" data-tab="budget" onclick="switchTab('budget')"><span>💰</span><span>Budget</span></button>
+    <button class="nav-btn" data-tab="stats" onclick="switchTab('stats')"><span>📊</span><span>Stats</span></button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')"><span>⚙️</span><span>Réglages</span></button>
+  </nav>
+
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "obsidienne_v2_state";
+    const SNAPSHOT_KEY = "obsidienne_v2_snapshots";
+    const todayISO = () => new Date().toISOString().slice(0, 10);
+
+    const defaultState = () => ({
+      xp: 0,
+      freezeLeft: 2,
+      freezeDays: [],
+      privacy: false,
+      activeFilter: "all",
+      categories: [
+        { id: "c_sport", name: "Sport", emoji: "🏆", subs: [{ id: "s_muscu", name: "Muscu", emoji: "💪" }] },
+        { id: "c_sante", name: "Santé & Routine", emoji: "🌿", subs: [{ id: "s_peau", name: "Soin", emoji: "✨" }] }
+      ],
+      habits: [
+        { id: "h1", name: "Mobilité & étirements", catId: "c_sport", subId: "s_muscu", xp: 25, streak: 0, logs: {}, note: "" },
+        { id: "h2", name: "Routine du soir", catId: "c_sante", subId: "s_peau", xp: 20, streak: 0, logs: {}, note: "" }
+      ],
+      txs: [],
+      subscriptions: [
+        { id: "sub1", name: "Cloud / Stockage", amount: 9.99, day: 5, category: "Abonnements" }
+      ],
+      goals: [
+        { id: "g1", name: "Épargne de secours", type: "Épargne", priority: "Haute", target: 3000, current: 600, monthly: 200, paused: false }
+      ],
+      rules: [
+        { keyword: "carrefour", category: "Alimentation", bucket: "needs" },
+        { keyword: "loyer", category: "Logement", bucket: "needs" },
+        { keyword: "spotify", category: "Abonnements", bucket: "wants" }
+      ],
+      settings: {
+        thresholdDays: 30,
+        reminderEnabled: false,
+        reminderTime: "20:30",
+        budget503020: { needs: 50, wants: 30, savings: 20 }
+      }
+    });
+
+    let state = loadState();
+    let currentTab = "today";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState(reason = "maj") {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const snaps = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || "[]");
+      snaps.unshift({ at: new Date().toISOString(), reason, data: state });
+      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snaps.slice(0, 10)));
+      updateHeader();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function updateHeader() {
+      document.getElementById("dateLabel").textContent = new Date().toLocaleDateString("fr-FR", {
+        weekday: "long", day: "numeric", month: "long"
+      });
+      const level = Math.floor(state.xp / 100) + 1;
+      document.getElementById("xpPill").textContent = `Niv. ${level} • ${state.xp} XP`;
+      document.body.classList.toggle("privacy", !!state.privacy);
+      document.getElementById("privacyBtn").textContent = state.privacy ? "Afficher" : "Masquer";
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      render();
+    }
+
+    function togglePrivacy() {
+      state.privacy = !state.privacy;
+      saveState("privacy");
+      render();
+    }
+
+    function fmtEur(n) {
+      return Number(n || 0).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+    }
+
+    function openModal(html) {
+      document.getElementById("modalContent").innerHTML = html;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function render() {
+      updateHeader();
+      const app = document.getElementById("app");
+      if (currentTab === "today") app.innerHTML = renderToday();
+      if (currentTab === "categories") app.innerHTML = renderCategories();
+      if (currentTab === "budget") app.innerHTML = renderBudget();
+      if (currentTab === "stats") app.innerHTML = renderStats();
+      if (currentTab === "settings") app.innerHTML = renderSettings();
+    }
+
+    function renderToday() {
+      const d = todayISO();
+      const filtered = state.activeFilter === "all"
+        ? state.habits
+        : state.habits.filter(h => h.catId === state.activeFilter);
+      const doneCount = filtered.filter(h => !!h.logs[d]).length;
+      const pct = filtered.length ? Math.round((doneCount / filtered.length) * 100) : 0;
+
+      return `
+        <div class="card">
+          <div class="row">
+            <div>
+              <h2>Progression du jour</h2>
+              <div class="muted">${doneCount} / ${filtered.length} habitudes validées</div>
+            </div>
+            <button class="small pill" onclick="useFreeze()">🧊 Gel (${state.freezeLeft})</button>
+          </div>
+          <div class="bar"><span style="width:${pct}%"></span></div>
+          <div class="chips">
+            <div class="chip ${state.activeFilter === "all" ? "active" : ""}" onclick="setFilter('all')">Toutes (${state.habits.length})</div>
+            ${state.categories.map(c => `
+              <div class="chip ${state.activeFilter === c.id ? "active" : ""}" onclick="setFilter('${c.id}')">${c.emoji} ${c.name}</div>
+            `).join("")}
+          </div>
+        </div>
+        <div class="card">
+          <div class="row"><h3>Habitudes</h3><button class="small primary" onclick="openHabitModal()">+ Habitude</button></div>
+          ${filtered.length ? filtered.map(h => {
+            const done = !!h.logs[d];
+            return `
+              <div class="habit-item">
+                <div class="row" style="flex:1; min-width:0;">
+                  <div class="check ${done ? "done" : ""}" onclick="toggleHabit('${h.id}')">${done ? "✓" : ""}</div>
+                  <div style="min-width:0;">
+                    <div style="font-weight:600;">${h.name}</div>
+                    <div class="muted">🔥 ${h.streak}j • +${h.xp} XP${h.note ? " • 📝 " + h.note : ""}</div>
+                  </div>
+                </div>
+                <button class="small" onclick="openNoteModal('${h.id}')">Note</button>
+              </div>
+            `;
+          }).join("") : `<div class="muted">Aucune habitude ici.</div>`}
+        </div>
+      `;
+    }
+
+    function setFilter(f) { state.activeFilter = f; render(); }
+
+    function toggleHabit(id) {
+      const d = todayISO();
+      const h = state.habits.find(x => x.id === id);
+      if (!h) return;
+      if (h.logs[d]) {
+        delete h.logs[d];
+        h.streak = Math.max(0, h.streak - 1);
+        state.xp = Math.max(0, state.xp - h.xp);
+      } else {
+        h.logs[d] = true;
+        h.streak += 1;
+        state.xp += h.xp;
+        showToast(`+${h.xp} XP validés`);
+      }
+      saveState("habit_toggle");
+      render();
+    }
+
+    function useFreeze() {
+      const d = todayISO();
+      if (state.freezeLeft <= 0) return showToast("Plus de jour de gel disponible");
+      if (state.freezeDays.includes(d)) return showToast("Jour déjà gelé");
+      state.freezeLeft -= 1;
+      state.freezeDays.push(d);
+      saveState("freeze");
+      showToast("Série protégée aujourd'hui");
+      render();
+    }
+
+    function openHabitModal() {
+      openModal(`
+        <h3>Nouvelle habitude</h3>
+        <input id="hName" placeholder="Ex: Gainage 5 min" />
+        <select id="hCat">${state.categories.map(c => `<option value="${c.id}">${c.emoji} ${c.name}</option>`).join("")}</select>
+        <input id="hXp" type="number" value="20" min="5" max="200" placeholder="XP" />
+        <div class="row">
+          <button onclick="closeModal()">Annuler</button>
+          <button class="primary" onclick="addHabit()">Enregistrer</button>
+        </div>
+      `);
+    }
+
+    function addHabit() {
+      const name = document.getElementById("hName").value.trim();
+      const catId = document.getElementById("hCat").value;
+      const xp = Number(document.getElementById("hXp").value || 20);
+      if (!name) return;
+      const cat = state.categories.find(c => c.id === catId);
+      state.habits.push({
+        id: "h_" + Date.now(),
+        name, catId,
+        subId: cat?.subs?.[0]?.id || "",
+        xp, streak: 0, logs: {}, note: ""
+      });
+      saveState("add_habit");
+      closeModal();
+      render();
+    }
+
+    function openNoteModal(id) {
+      const h = state.habits.find(x => x.id === id);
+      if (!h) return;
+      openModal(`
+        <h3>Journal — ${h.name}</h3>
+        <textarea id="hNote" rows="3" placeholder="Ressenti, énergie, blocage...">${h.note || ""}</textarea>
+        <div class="row">
+          <button onclick="closeModal()">Fermer</button>
+          <button class="primary" onclick="saveNote('${id}')">Sauvegarder</button>
+        </div>
+      `);
+    }
+
+    function saveNote(id) {
+      const h = state.habits.find(x => x.id === id);
+      if (!h) return;
+      h.note = document.getElementById("hNote").value.trim();
+      saveState("habit_note");
+      closeModal();
+      render();
+    }
+
+    function renderCategories() {
+      return `
+        <div class="card">
+          <div class="row"><h2>Catégories</h2><button class="small primary" onclick="openCatModal()">+ Catégorie</button></div>
+          ${state.categories.map(c => `
+            <div class="kpi">
+              <div class="row">
+                <strong>${c.emoji} ${c.name}</strong>
+                <button class="small danger" onclick="deleteCat('${c.id}')">Supprimer</button>
+              </div>
+              <div class="muted" style="margin-top:6px;">Sous-catégories : ${(c.subs || []).map(s => `${s.emoji} ${s.name}`).join(", ") || "Aucune"}</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function openCatModal() {
+      openModal(`
+        <h3>Nouvelle catégorie</h3>
+        <input id="cEmoji" value="📌" />
+        <input id="cName" placeholder="Nom de la catégorie" />
+        <div class="row">
+          <button onclick="closeModal()">Annuler</button>
+          <button class="primary" onclick="addCat()">Ajouter</button>
+        </div>
+      `);
+    }
+
+    function addCat() {
+      const emoji = document.getElementById("cEmoji").value.trim() || "📌";
+      const name = document.getElementById("cName").value.trim();
+      if (!name) return;
+      state.categories.push({ id: "c_" + Date.now(), name, emoji, subs: [] });
+      saveState("add_cat");
+      closeModal();
+      render();
+    }
+
+    function deleteCat(id) {
+      state.categories = state.categories.filter(c => c.id !== id);
+      saveState("del_cat");
+      render();
+    }
+
+    function autoCategorize(label) {
+      const lower = (label || "").toLowerCase();
+      const found = state.rules.find(r => lower.includes(r.keyword.toLowerCase()));
+      return found ? found.category : "Divers";
+    }
+
+    function renderBudget() {
+      const inc = state.txs.filter(t => t.type === "income").reduce((s, t) => s + t.amount, 0);
+      const exp = state.txs.filter(t => t.type === "expense").reduce((s, t) => s + t.amount, 0);
+      const bal = inc - exp;
+      const subsTotal = state.subscriptions.reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      return `
+        <div class="card">
+          <div class="row"><h2>Aperçu financier</h2><span class="pill accent">Règle 50/30/20</span></div>
+          <div class="grid-3">
+            <div class="kpi"><div class="label">Revenus</div><div class="val money-val" style="color:var(--ok)">${fmtEur(inc)}</div></div>
+            <div class="kpi"><div class="label">Dépenses</div><div class="val money-val" style="color:var(--danger)">${fmtEur(exp)}</div></div>
+            <div class="kpi"><div class="label">Solde</div><div class="val money-val">${fmtEur(bal)}</div></div>
+          </div>
+          <div class="grid-2">
+            <button class="primary" onclick="openTxModal()">+ Ajouter un flux</button>
+            <button onclick="openSimModal()">🧮 Simuler un achat</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row"><h3>Objectifs & Dettes</h3><button class="small primary" onclick="openGoalModal()">+ Objectif</button></div>
+          ${state.goals.map(g => {
+            const pct = Math.min(100, Math.round((g.current / Math.max(1, g.target)) * 100));
+            return `
+              <div class="kpi">
+                <div class="row"><strong>${g.name} (${g.type})</strong><span class="muted">${g.priority} • ${pct}%</span></div>
+                <div class="muted money-val" style="margin:4px 0;">${fmtEur(g.current)} / ${fmtEur(g.target)} • ${fmtEur(g.monthly)}/mois</div>
+                <div class="bar"><span style="width:${pct}%"></span></div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+
+        <div class="card">
+          <div class="row"><h3>Abonnements récurrents</h3><span class="pill money-val">${fmtEur(subsTotal)}/mois</span></div>
+          ${state.subscriptions.map(s => `
+            <div class="row kpi"><span>${s.name} (J${s.day})</span><strong class="money-val">${fmtEur(s.amount)}</strong></div>
+          `).join("")}
+        </div>
+
+        <div class="card">
+          <div class="row"><h3>Dernières transactions</h3><button class="small" onclick="exportCSV()">Export CSV</button></div>
+          <table>
+            <thead><tr><th>Libellé</th><th>Catégorie</th><th>Montant</th></tr></thead>
+            <tbody>
+              ${state.txs.slice().reverse().slice(0, 12).map(t => `
+                <tr>
+                  <td>${t.label}</td>
+                  <td>${t.category}</td>
+                  <td class="money-val" style="color:${t.type === "income" ? "var(--ok)" : "var(--danger)"}">${t.type === "income" ? "+" : "-"}${fmtEur(t.amount)}</td>
+                </tr>
+              `).join("") || `<tr><td colspan="3" class="muted">Aucune transaction.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function openTxModal() {
+      openModal(`
+        <h3>Nouveau flux</h3>
+        <select id="txType"><option value="expense">Dépense</option><option value="income">Revenu</option></select>
+        <input id="txAmount" type="number" step="0.01" placeholder="Montant (€)" />
+        <input id="txLabel" placeholder="Libellé (ex: Carrefour, Loyer, Salaire)" />
+        <div class="row">
+          <button onclick="closeModal()">Annuler</button>
+          <button class="primary" onclick="addTx()">Enregistrer</button>
+        </div>
+      `);
+    }
+
+    function addTx() {
+      const type = document.getElementById("txType").value;
+      const amount = Number(document.getElementById("txAmount").value);
+      const label = document.getElementById("txLabel").value.trim() || "Flux";
+      if (!amount || amount <= 0) return;
+      state.txs.push({ id: "t_" + Date.now(), date: todayISO(), type, amount, label, category: autoCategorize(label) });
+      saveState("add_tx");
+      closeModal();
+      render();
+    }
+
+    function openGoalModal() {
+      openModal(`
+        <h3>Nouvel objectif / dette</h3>
+        <input id="gName" placeholder="Nom (ex: Voiture, Crédit)" />
+        <select id="gType"><option>Épargne</option><option>Dette</option><option>Investissement</option></select>
+        <input id="gTarget" type="number" placeholder="Cible (€)" />
+        <input id="gMonthly" type="number" placeholder="Allocation mensuelle (€)" />
+        <div class="row">
+          <button onclick="closeModal()">Annuler</button>
+          <button class="primary" onclick="addGoal()">Ajouter</button>
+        </div>
+      `);
+    }
+
+    function addGoal() {
+      const name = document.getElementById("gName").value.trim();
+      if (!name) return;
+      state.goals.push({
+        id: "g_" + Date.now(),
+        name,
+        type: document.getElementById("gType").value,
+        priority: "Moyenne",
+        target: Number(document.getElementById("gTarget").value || 1000),
+        current: 0,
+        monthly: Number(document.getElementById("gMonthly").value || 100),
+        paused: false
+      });
+      saveState("add_goal");
+      closeModal();
+      render();
+    }
+
+    function openSimModal() {
+      const inc = state.txs.filter(t => t.type === "income").reduce((s, t) => s + t.amount, 0);
+      const exp = state.txs.filter(t => t.type === "expense").reduce((s, t) => s + t.amount, 0);
+      const bal = inc - exp;
+      openModal(`
+        <h3>Simulateur d'impact d'achat</h3>
+        <div class="muted">Solde actuel : <strong class="money-val">${fmtEur(bal)}</strong></div>
+        <input id="simPrice" type="number" placeholder="Prix envisagé (€)" oninput="calcSim(${bal})" />
+        <div id="simResult" class="kpi">Saisis un montant.</div>
+        <button onclick="closeModal()">Fermer</button>
+      `);
+    }
+
+    function calcSim(bal) {
+      const p = Number(document.getElementById("simPrice").value || 0);
+      const after = bal - p;
+      document.getElementById("simResult").innerHTML = `Solde après achat : <strong class="money-val" style="color:${after >= 0 ? "var(--ok)" : "var(--danger)"}">${fmtEur(after)}</strong>`;
+    }
+
+    function exportCSV() {
+      const rows = [["date", "type", "category", "label", "amount"]];
+      state.txs.forEach(t => rows.push([t.date, t.type, t.category, t.label, t.amount]));
+      const csv = rows.map(r => r.map(v => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("
+");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `obsidienne-budget-${todayISO()}.csv`;
+      a.click();
+      showToast("Export CSV téléchargé");
+    }
+
+    function renderStats() {
+      const cells = [];
+      for (let i = 29; i >= 0; i--) {
+        const dt = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+        const count = state.habits.filter(h => h.logs[dt]).length;
+        const frozen = state.freezeDays.includes(dt);
+        const cls = count >= 2 ? "l3" : count === 1 ? "l2" : "";
+        cells.push(`<div class="heat-cell ${cls} ${frozen ? "freeze" : ""}" title="${dt}: ${count}"></div>`);
+      }
+      const bestStreak = Math.max(0, ...state.habits.map(h => h.streak));
+      return `
+        <div class="card">
+          <h2>Statistiques</h2>
+          <div class="grid-3">
+            <div class="kpi"><div class="label">XP total</div><div class="val">${state.xp}</div></div>
+            <div class="kpi"><div class="label">Meilleure série</div><div class="val">${bestStreak}j</div></div>
+            <div class="kpi"><div class="label">Jours de gel restants</div><div class="val">${state.freezeLeft}</div></div>
+          </div>
+          <h3>Heatmap 30 jours</h3>
+          <div class="heatmap">${cells.join("")}</div>
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      const snaps = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || "[]");
+      return `
+        <div class="card">
+          <h2>Données & Sauvegarde</h2>
+          <div class="grid-2">
+            <button onclick="exportJSON()">Exporter JSON</button>
+            <button onclick="document.getElementById('importFile').click()">Importer JSON</button>
+          </div>
+          <input id="importFile" type="file" accept="application/json" style="display:none" onchange="importJSON(event)" />
+          <h3>Snapshots locaux (${snaps.length})</h3>
+          ${snaps.slice(0, 4).map((s, idx) => `
+            <div class="row kpi">
+              <span class="muted">${s.at.slice(0, 16).replace("T", " ")} • ${s.reason}</span>
+              <button class="small" onclick="restoreSnap(${idx})">Restaurer</button>
+            </div>
+          `).join("") || `<div class="muted">Aucun snapshot.</div>`}
+          <button class="danger" onclick="resetStep1()">Remise à zéro complète (2 étapes)</button>
+        </div>
+      `;
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `obsidienne-backup-${todayISO()}.json`;
+      a.click();
+    }
+
+    function importJSON(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = { ...defaultState(), ...JSON.parse(reader.result) };
+          saveState("import_json");
+          showToast("Import réussi");
+          render();
+        } catch {
+          showToast("Fichier JSON invalide");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function restoreSnap(idx) {
+      const snaps = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || "[]");
+      if (!snaps[idx]) return;
+      state = { ...defaultState(), ...snaps[idx].data };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      showToast("Snapshot restauré");
+      render();
+    }
+
+    function resetStep1() {
+      openModal(`
+        <h3>⚠️ Réinitialisation (Étape 1/2)</h3>
+        <p class="muted">Toutes vos habitudes, statistiques, transactions et objectifs seront effacés.</p>
+        <div class="row">
+          <button onclick="closeModal()">Annuler</button>
+          <button class="danger" onclick="resetStep2()">Continuer →</button>
+        </div>
+      `);
+    }
+
+    function resetStep2() {
+      openModal(`
+        <h3>🛑 Confirmation finale (Étape 2/2)</h3>
+        <label class="row" style="justify-content:flex-start; gap:8px;">
+          <input type="checkbox" id="confirmReset" style="width:auto" />
+          <span>Je comprends que tout sera effacé définitivement</span>
+        </label>
+        <div class="row">
+          <button onclick="closeModal()">Annuler</button>
+          <button class="danger" onclick="confirmResetNow()">Tout supprimer</button>
+        </div>
+      `);
+    }
+
+    function confirmResetNow() {
+      if (!document.getElementById("confirmReset")?.checked) return showToast("Cochez la case d'abord");
+      state = defaultState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      closeModal();
+      showToast("Réinitialisation effectuée");
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
