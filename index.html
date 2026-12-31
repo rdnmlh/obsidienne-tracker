@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Obsidienne">
+<title>Obsidienne</title>
+<style>
+:root{--bg:#0d0a18;--p:#181430;--l:#2e2857;--t:#eeeaff;--m:#9a93c4;--v:#8b6cff;--c:#5ee6ff;--g:#ffcc66;--r:#ff5d7a;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(120% 50% at 50% 0,#2a1d5c,var(--bg) 70%) fixed var(--bg);color:var(--t);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 90px)}
+h1,h2,.big{font-family:"Avenir Next Condensed","Arial Narrow",sans-serif;margin:0}h1{font-size:28px}h2{font-size:20px;margin:20px 0 8px}
+.sys{border:1px solid var(--c);background:linear-gradient(160deg,#1d1a45,#120f26);padding:16px;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);box-shadow:inset 0 0 30px #5ee6ff22}
+.big{font-size:44px;font-weight:800;color:var(--c);text-shadow:0 0 18px #5ee6ff88}
+.row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}.grow{flex:1;min-width:0}.wrap{flex-wrap:wrap}
+.item{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:12px;margin:8px 0}
+.done{opacity:.45}small,.m{color:var(--m)}
+.bar{height:8px;background:#000a;border-radius:8px;margin:5px 0;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--v),var(--c))}
+button,.btn{font:inherit;color:var(--t);background:var(--l);border:0;border-radius:10px;padding:9px 13px}
+.main{background:var(--v);font-weight:700}.del{background:#4a1426;color:var(--r)}.on{background:var(--v)}
+.check{width:46px;height:46px;border:2px solid var(--c);background:none;border-radius:12px;font-weight:700;flex:none}
+input,select,textarea{font:16px system-ui;width:100%;background:#0a0814;color:var(--t);border:1px solid var(--l);border-radius:10px;padding:11px;margin:4px 0 12px}
+input[type=checkbox]{width:22px;height:22px;margin:0 6px 0 0;vertical-align:middle}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#100d20f2;border-top:1px solid var(--l);padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}
+nav button{flex:1;background:none;padding:6px 0;font-size:11px;color:var(--m)}nav b{display:block;font-size:20px}nav .on{color:var(--c)}
+</style></head><body><main id="app"></main><nav id="nav"></nav>
+<script>
+const KEY="obsidienne_app_1",$=s=>document.querySelector(s);
+const e=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const day=s=>new Date(s+"T12:00"),today=()=>iso(new Date()),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const eur=n=>Number(n||0).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
+const PER={j:"par jour",s:"par semaine",m:"par mois","2m":"tous les 2 mois",t:"par trimestre",a:"par an",u:"une seule fois"};
+const DAYS=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"],PRI={3:"Urgente",2:"Importante",1:"Normale"},DIF={1:"Facile",2:"Moyenne",3:"Difficile",4:"Extrême"};
+
+/* Liste de départ : "Catégorie>Sous-catégorie" puis les habitudes "nom;fois;période;minutes;options" (S = socle permanent, chiffres après @ = jours, 1 = lundi) */
+const SEED=`🕌 Religion>🙏 Prière|Fajr;1;j;5;S|Dhuhr;1;j;5;S|Asr;1;j;5;S|Maghrib;1;j;5;S|Isha;1;j;5;S|Qiyam / Witr;1;j;3|Rawatib;1;j;3
+🕌 Religion>📖 Coran|Lire 1 page (arabe ou français);1;j;15;S|Perfectionner ma lecture (tutos);1;j;10
+🕌 Religion>🤲 Invocations|Apprendre 1 invocation;1;s;30
+🕌 Religion>💎 Éthique|Point du jour : patience, douceur, générosité, humilité, maîtrise de soi, bienveillance;1;j;0
+🧠 Compétences et connaissances annexes
+🧼 Hygiène>🚿 Corps|Douche;2;j;15|Douche froide;3;s;5|Shampoing;2;s;10|Produit hyperpigmentation (cou);1;j;5|Gommage du corps et du cou;2;s;10|Crème corps et déodorant naturel;1;j;5
+🧼 Hygiène>✨ Visage|Nettoyage et hydratation;2;j;5|Gommage visage;2;s;5|Masque;1;s;15|Soin anti-taches;1;j;3|Sérum / contour des yeux;1;j;2|Protection solaire (matin);1;j;1
+🧼 Hygiène>👄 Bouche|Hydratation;3;j;1|Gommage des lèvres;2;s;3
+🧼 Hygiène>🦷 Dents|Brossage (matin et soir);2;j;3;S|Grattage de langue;2;s;2|Bain de bouche;3;s;2
+🧼 Hygiène>💅 Ongles et coupe|Couper les ongles mains et pieds;1;s;10;@7|Coupe de cheveux;1;2m;45
+🧼 Hygiène>🪒 Épilation|Maillot;1;m;20|Aisselles;1;m;10|Corps entier;1;m;60|Barbe et moustache;1;s;15
+🏆 Sport>🏋️ Musculation|Haut du corps;1;s;60;@1|Bas du corps;1;s;60;@4
+🏆 Sport>🤸 Mobilité|Mobilité complète;1;s;30;@2
+🏆 Sport>🧘 Étirements|Étirements complets;1;s;30;@6
+📚 Études>📝 Devoirs|Faire mes devoirs;1;j;60;S
+📚 Études>🎯 Examens
+📚 Études>🔁 Rattrapage|Maths;1;s;60|Anglais;1;s;60|Français;1;s;60|Physique;1;s;60
+💼 Business>🧾 Comptabilité|Calcul du chiffre d'affaires;1;s;30
+💳 Financements>📊 Suivi|Enregistrer mes dépenses;1;s;20|Bilan du budget;1;m;30
+🍎 Nutrition>🥗 Aliments|Manger un fruit;1;j;0|Manger du poisson;1;j;0
+🍎 Nutrition>🍽️ Façon de manger|S'arrêter à 80 % de satiété;1;j;0|Prendre le temps de mâcher;1;j;0
+🧹 Logistique et matériel>🛏️ Chambre|Petit rangement;1;j;10;S|Grand rangement;1;s;60
+🧹 Logistique et matériel>🏠 Maison et affaires|Aider au ménage;1;j;20|Lessive;1;s;20|Nettoyer le véhicule;1;s;30|Ranger mes affaires d'études;1;s;15
+🧹 Logistique et matériel>👟 Objets|Nettoyer les chaussures;1;s;15|Nettoyer le téléphone;3;s;3|Nettoyer AirPods et bracelet;1;s;10
+😴 Récupération et sommeil>💆 Récupération|Automassage au pistolet;1;j;0
+😴 Récupération et sommeil>🌙 Sommeil|Retour au calme;1;j;15;S|Dormir 7 h;1;j;0;S
+👨‍👩‍👧 Vie sociale et famille>❤️ Famille et amis|Passer du temps avec mes proches;1;j;0
+📱 Hygiène numérique>📧 Mails et messages|Trier mes mails;1;j;10|Répondre aux messages;1;j;10|Faire les flammes;1;j;5
+🧭 Stratégie et vision>🗺️ Revues|Revue hebdomadaire (dimanche soir);1;s;30;@7|Revue mensuelle;1;m;60|Vision trimestrielle;1;t;60
+✍️ Créativité>📕 Livre|Écrire mon autobiographie;1;s;60
+🎭 Comportements>🕊️ Posture|Gérer colère et frustration;1;j;0|Écoute active et bienveillance;1;j;0|Ne pas me plaindre ni critiquer;1;j;0
+🧘 Mental et psychologie>🌬️ Calme|Méditation 5 minutes;2;j;5
+🧘 Mental et psychologie>🎩 Élégance|Améliorer mon élégance;1;s;30
+🚀 Aventures et projets>📕 Autobiographie
+⚡ Énergie et rythme>☀️ Rythme|Réveil régulier;1;j;0|Lumière du matin;1;j;10|Micro-pauses;1;j;5|Gérer caféine et coups de fatigue;1;j;0`;
+
+function seed(){
+ const S={nodes:[],habits:[],log:{},xp:0,gold:0,hp:100,last:today(),tx:[],goals:[],memo:{},lim:{},
+ cats:["Alimentation","Transport","Abonnements","Loisirs","Vêtements","Santé","Études","Famille","Business","Autre","Revenu"],
+ rewards:[{id:"r1",n:"🎮 1 h de jeu",c:60},{id:"r2",n:"🎬 Soirée film",c:120},{id:"r3",n:"🍔 Repas plaisir",c:250},{id:"r4",n:"👟 Gros achat plaisir",c:2000}]};
+ const node=(label,p)=>{let [em,...n]=label.split(" "),x=S.nodes.find(z=>z.p===p&&z.n===n.join(" "));if(!x){x={id:uid(),p,e:em,n:n.join(" "),d:""};S.nodes.push(x)}return x.id};
+ SEED.split("\n").forEach(line=>{const [path,...hs]=line.split("|");const [a,b]=path.split(">");let p=node(a,"");const root=S.nodes.find(z=>z.id===p);if(b)p=node(b,p);
+  hs.forEach(h=>{const [n,f,per,min,...o]=h.split(";"),soc=o.includes("S"),at=o.find(x=>x[0]==="@"),rel=root.n==="Religion";
+   S.habits.push({id:uid(),p,n,e:"",d:"",f:+f,per,days:at?[+at[1]-1]:[0,1,2,3,4,5,6],min:+min,t:"",fin:"",pr:soc?3:1,df:min>=60?3:min>=20?2:1,perm:soc,end:"",pv:soc&&!rel,notif:false,born:today()})})});
+ return S}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(x){}
+S=S||seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){alert("Sauvegarde impossible : exporte tes données.")}};
+
+const period=(h,d)=>{const x=day(d),y=x.getFullYear(),m=x.getMonth();if(h.per==="j")return d;if(h.per==="s"){x.setDate(x.getDate()-(x.getDay()+6)%7);return iso(x)}return h.per==="u"?"u":h.per==="a"?""+y:y+"-"+(h.per==="m"?m:h.per==="t"?Math.floor(m/3):Math.floor(m/2))};
+const count=(h,d)=>Object.entries(S.log[h.id]||{}).reduce((s,[k,v])=>period(h,k)===period(h,d)?s+v:s,0);
+const off=(h,d)=>{const x=S.d8;return !!x&&!(S.log[h.id]||{})[d]&&(x.jokers.includes(d)||x.pauses.some(q=>d>=q.a&&d<=q.b&&path(h.p).split(" › ")[0]===q.c))};
+const due=(h,d)=>!off(h,d)&&h.days.includes((day(d).getDay()+6)%7)&&!(h.end&&d>h.end)&&(count(h,d)<h.f||!!(S.log[h.id]||{})[d]);
+const sorted=d=>S.habits.filter(h=>due(h,d)).sort((a,b)=>(count(a,d)>=a.f)-(count(b,d)>=b.f)||b.pr-a.pr||(a.t||"99").localeCompare(b.t||"99"));
+
+function penalties(){if(S.pause){S.last=today();save();return}const now=today();let d=day(S.last),lost=0,i=0;
+ while(iso(d)<now&&i++<7){const k=iso(d);S.habits.forEach(h=>{if(h.pv&&h.per==="j"&&h.born<=k&&due(h,k)&&count(h,k)<h.f)lost+=5});d.setDate(d.getDate()+1)}
+ S.last=now;if(lost&&S.inv&&S.inv.shield>0){S.inv.shield--;lost=0;alert("Ton amulette annule la punition.")}if(lost){S.hp-=lost;if(S.hp<=0){S.gold=Math.max(0,S.gold-100);S.hp=100;alert("PV à zéro : tu perds 100 pièces. Tes PV repartent à 100.")}else alert("Quêtes du socle manquées : −"+lost+" PV")}save()}
+
+function act(id,n){const h=S.habits.find(x=>x.id===id),d=today(),l=S.log[id]=S.log[id]||{},G=S.gains=S.gains||{},k=id+d;if(S.stopped===d||(n<0&&!l[d])||(n>0&&count(h,d)>=h.f))return;
+ l[d]=(l[d]||0)+n;if(!l[d])delete l[d];let x=h.xp??h.df*10,c=h.gold??h.df*5,msg="";
+ if(n>0){if(S.boost>Date.now())x*=2;(G[k]=G[k]||[]).push([x,c]);S.hp=Math.min(100,S.hp+1);msg="+"+x+" XP, +"+c+" pièces";if(Math.random()<.05&&S.inv){S.inv.hp=(S.inv.hp||0)+1;msg="Coffre surprise : potion de soin !"}}else{[x,c]=(G[k]||[]).pop()||[x,c];x=-x;c=-c}
+ S.xp=Math.max(0,S.xp+x);S.gold=Math.max(0,S.gold+c);save();draw();if(msg)toast(msg)}
+
+let tab="home",stack=[],filter="prio",pick=today(),month=today().slice(0,7);
+const go=t=>{tab=t;stack=[];draw()},push=v=>{stack.push(v);draw();scrollTo(0,0)},back=()=>{stack.pop();draw()};
+const bar=(v,max,col)=>`<div class="bar"><i style="width:${Math.min(100,max?v/max*100:0)}%${col?";background:"+col:""}"></i></div>`;
+const path=p=>{const a=[];while(p){const x=S.nodes.find(z=>z.id===p);if(!x)break;a.unshift(x.n);p=x.p}return a.join(" › ")};
+const emo=h=>{if(h.e)return h.e;const x=S.nodes.find(z=>z.id===h.p);return x?x.e:"⭐"};
+
+const quest=(h,d=today())=>{const c=count(h,d),now=d===today();return `<div class="item row ${c>=h.f?"done":""}">
+<button class="check" ${now?`onclick="act('${h.id}',1)"`:"disabled"} aria-label="Valider">${c>=h.f?"✓":c+"/"+h.f}</button>
+<div class="grow" onclick="editHabit('${h.id}')"><b>${e(emo(h))} ${e(h.n)}</b><br><small>${e(path(h.p))}<br>${PRI[h.pr]}, ${DIF[h.df].toLowerCase()}${h.min?", "+h.min+" min":""}${h.t?", "+h.t+(h.fin?" à "+h.fin:""):""}${h.perm?"":", temporaire"}</small></div>
+${now&&(S.log[h.id]||{})[d]?`<button onclick="act('${h.id}',-1)" aria-label="Annuler">↺</button>`:""}</div>`};
+
+const V={
+home(){const lv=Math.floor(S.xp/100)+1,q=sorted(today()),ok=q.filter(h=>count(h,today())>=h.f).length;return `<div class="sys"><div class="row sp"><div><h1>Chasseur</h1><span class="m">Rang ${"EDCBAS"[Math.min(5,Math.floor((lv-1)/10))]}</span></div><div class="big">Niv. ${lv}</div></div>
+<small>XP ${S.xp%100}/100</small>${bar(S.xp%100,100)}<small>PV ${S.hp}/100</small>${bar(S.hp,100,"var(--r)")}<b style="color:var(--g)">🪙 ${S.gold} pièces</b></div>
+<h2>Quêtes du jour : ${ok}/${q.length}</h2>${bar(ok,q.length)}${q.slice(0,4).map(h=>quest(h)).join("")}<button class="main" style="width:100%" onclick="go('quests')">Voir toutes mes quêtes</button>`},
+quests(){let q=sorted(today());const k={time:(a,b)=>(a.t||"99").localeCompare(b.t||"99"),dur:(a,b)=>a.min-b.min,dif:(a,b)=>b.df-a.df}[filter];if(k)q.sort(k);
+ return `<h1>Quêtes</h1><div class="row wrap">${Object.entries({prio:"Importance",time:"Horaire",dur:"Durée",dif:"Difficulté"}).map(([v,l])=>`<button class="${filter===v?"on":""}" onclick="filter='${v}';draw()">${l}</button>`).join("")}</div>${q.map(h=>quest(h)).join("")}`},
+habits(){return `<h1>HABITS</h1>${S.nodes.filter(n=>!n.p).map(nodeRow).join("")}<button class="main" onclick="editNode(null,'')">Nouvelle catégorie</button>`},
+node(id){const n=S.nodes.find(x=>x.id===id);if(!n)return V.habits();return `<h1>${e(n.e)} ${e(n.n)}</h1><p class="m">${e(n.d)}</p><div class="row wrap"><button onclick="editNode('${id}')">Modifier</button>${n.p?"":`<button onclick="editNode(null,'${id}')">Nouvelle sous-catégorie</button>`}<button class="main" onclick="editHabit(null,'${id}')">Nouvelle habitude</button></div>
+${S.nodes.filter(x=>x.p===id).map(nodeRow).join("")}${S.habits.filter(h=>h.p===id).map(h=>`<div class="item" onclick="editHabit('${h.id}')"><b>${e(emo(h))} ${e(h.n)}</b><br><small>${h.f} fois ${PER[h.per]}, ${h.perm?"permanente":"temporaire"}</small></div>`).join("")}`},
+plan(){const chips=[0,1,2,3,4,5,6].map(i=>{const d=new Date();d.setDate(d.getDate()+i);const k=iso(d);return `<button class="${pick===k?"on":""}" onclick="pick='${k}';draw()">${DAYS[(d.getDay()+6)%7]} ${d.getDate()}</button>`}).join("");
+ const q=sorted(pick),t=q.filter(h=>h.t).sort((a,b)=>a.t.localeCompare(b.t));return `<h1>Planning</h1><div class="row wrap">${chips}</div><h2>À heure fixe</h2>${t.map(h=>quest(h,pick)).join("")||'<p class="m">Ouvre une habitude et ajoute une heure pour la placer ici.</p>'}<h2>Dans la journée</h2>${q.filter(h=>!h.t).map(h=>quest(h,pick)).join("")}`},
+money(){const tx=S.tx.filter(t=>t.d.startsWith(month)),dep={};let inc=0,out=0;tx.forEach(t=>{if(t.c==="Revenu")inc+=t.a;else{out+=t.a;dep[t.c]=(dep[t.c]||0)+t.a}});
+ const top=Object.entries(dep).sort((a,b)=>b[1]-a[1]),subs=[...new Set(tx.filter(t=>t.c==="Abonnements").map(t=>t.who))];
+ return `<h1>Argent</h1><input type="month" value="${month}" onchange="month=this.value||month;draw()">
+<div class="sys"><small>Reste du mois</small><div class="big">${eur(inc-out)}</div>Revenus ${eur(inc)}<br>Dépenses ${eur(out)}</div>
+<p><button class="main" onclick="editTx()">Ajouter une transaction</button></p>
+${top.length?`<div class="item">Ton plus gros poste est <b>${e(top[0][0])}</b> (${Math.round(top[0][1]/out*100)} % des dépenses). C'est le premier à regarder pour réduire.</div>`:""}
+${subs.length?`<div class="item"><b>Abonnements :</b> ${e(subs.join(", "))} (${eur(dep.Abonnements)})</div>`:""}
+<h2>Par catégorie</h2><small>Touche une catégorie pour fixer son seuil.</small>${S.cats.filter(c=>c!=="Revenu"&&(dep[c]||S.lim[c])).map(c=>{const v=dep[c]||0,l=S.lim[c],hot=l&&v>=l*.8;return `<div class="item" onclick="editLim(${S.cats.indexOf(c)})">${hot?"⚠️ ":""}<b>${e(c)}</b> ${eur(v)}${l?" sur "+eur(l):""}${bar(v,l||out,hot?"var(--r)":"")}</div>`}).join("")}
+<h2>Dettes, épargne et projets</h2>${S.goals.map(g=>`<div class="item" onclick="editGoal('${g.id}')"><b>${e(g.type)} : ${e(g.n)}</b><br>${eur(g.done)} sur ${eur(g.target)}${bar(g.done,g.target,"var(--g)")}</div>`).join("")}<button onclick="editGoal()">Nouvel objectif</button>
+<h2>Transactions</h2>${[...tx].sort((a,b)=>b.d.localeCompare(a.d)).map(t=>`<div class="item row sp" onclick="editTx('${t.id}')"><div><b>${e(t.who)}</b><br><small>${t.d.split("-").reverse().join("/")}, ${e(t.c)}</small></div><b>${t.c==="Revenu"?"+":"−"}${eur(t.a)}</b></div>`).join("")}<button onclick="editCat()">Nouvelle catégorie de dépense</button>`},
+shop(){return `<h1>Boutique</h1><div class="big" style="color:var(--g)">🪙 ${S.gold}</div>${S.rewards.map(r=>`<div class="item row"><div class="grow" onclick="editReward('${r.id}')"><b>${e(r.n)}</b><br><small>${r.c} pièces</small></div><button class="main" onclick="buy('${r.id}')" ${S.gold<r.c?"disabled style='opacity:.4'":""}>Acheter</button></div>`).join("")}<button onclick="editReward()">Nouvelle récompense</button>
+<h2>Mes données</h2><div class="row wrap"><button onclick="download('obsidienne-sauvegarde.json',JSON.stringify(S))">Sauvegarder</button><label class="btn">Restaurer<input type="file" accept=".json" hidden onchange="restore(this.files[0])"></label><button onclick="ics()">Rappels vers Calendrier</button></div>`}};
+const nodeRow=n=>`<div class="item row sp" onclick="push(['node','${n.id}'])"><b>${e(n.e)} ${e(n.n)}</b><span class="m">›</span></div>`;
+
+/* Formulaire plein écran : champs [clé, libellé, type, options] */
+let F;
+function form(title,obj,fields,done,del){F={obj,fields,done,del};push(["form",title])}
+V.form=title=>`<h1>${title}</h1>${F.fields.map(([k,l,t="text",o])=>{const v=F.obj[k]??"";if(t==="check")return `<p><label><input type="checkbox" id="f_${k}" ${v?"checked":""}>${l}</label></p>`;
+ if(t==="days")return `<p>${l}</p><div class="row wrap">${DAYS.map((d,i)=>`<label><input type="checkbox" class="dd" value="${i}" ${(v||[]).includes(i)?"checked":""}>${d}</label>`).join("")}</div><br>`;
+ const c=t==="sel"?`<select id="f_${k}">${o.map(([a,b])=>`<option value="${e(a)}" ${a==v?"selected":""}>${e(b)}</option>`).join("")}</select>`:t==="area"?`<textarea id="f_${k}">${e(v)}</textarea>`:`<input id="f_${k}" type="${t}" ${t==="number"?'step="any" inputmode="decimal"':""} value="${e(v)}" ${k==="who"?'onchange="suggest(this.value)"':""}>`;return `<label>${l}${c}</label>`}).join("")}
+<div class="row wrap"><button class="main" onclick="submit()">Enregistrer</button><button onclick="back()">Annuler</button>${F.del?'<button class="del" onclick="if(confirm(\'Supprimer ?\')){F.del();save();back()}">Supprimer</button>':""}</div>`;
+function submit(){const o={};for(const [k,l,t] of F.fields){if(t==="days"){o[k]=[...document.querySelectorAll(".dd:checked")].map(x=>+x.value);continue}const x=$("#f_"+k);o[k]=t==="check"?x.checked:t==="number"?Math.max(0,+String(x.value).replace(",",".")||0):x.value.trim()}
+ if(("n" in o&&!o.n)||("who" in o&&!o.who))return alert("Il manque le nom.");F.done(o);save();back()}
+const upsert=(list,old,o)=>old?Object.assign(old,o):list.push({id:uid(),born:today(),...o});
+const opts=o=>Object.entries(o);
+
+function editNode(id,p){const n=S.nodes.find(x=>x.id===id);form(n?"Modifier":p?"Nouvelle sous-catégorie":"Nouvelle catégorie",n||{e:"⭐"},[["n","Nom"],["e","Emoji"],["d","Description (facultatif)","area"]],o=>upsert(S.nodes,n,n?o:{...o,p}),n&&!S.nodes.some(x=>x.p===id)&&!S.habits.some(h=>h.p===id)?()=>{S.nodes=S.nodes.filter(x=>x!==n);stack.splice(-2,1)}:null)}
+function editHabit(id,p){const h=S.habits.find(x=>x.id===id);form(h?"Modifier l'habitude":"Nouvelle habitude",h?{xp:h.df*10,gold:h.df*5,...h}:{xp:10,gold:5,f:1,per:"j",days:[0,1,2,3,4,5,6],pr:1,df:1,min:0},
+ [["n","Nom"],["e","Emoji (facultatif)"],["d","Description ou notes","area"],["f","Combien de fois","number"],["per","Fréquence","sel",opts(PER)],["days","Jours concernés","days"],["min","Durée en minutes","number"],["t","Heure de début","time"],["fin","Heure de fin","time"],["pr","Priorité","sel",opts(PRI)],["df","Difficulté","sel",opts(DIF)],["perm","Habitude permanente (sinon temporaire)","check"],["end","Date de fin (si temporaire)","date"],["xp","XP gagnés","number"],["gold","Pièces gagnées","number"],["pv","Je perds des PV si je la rate (quotidiennes)","check"],["notif","Rappel dans le Calendrier (avec une heure)","check"]],
+ o=>{o.f=Math.max(1,Math.round(o.f));o.pr=+o.pr;o.df=+o.df;if(o.perm)o.end="";upsert(S.habits,h,h?o:{...o,p})},h?()=>S.habits=S.habits.filter(x=>x!==h):null)}
+function editTx(id){const t=S.tx.find(x=>x.id===id);form("Transaction",t||{d:today(),c:"À catégoriser"},[["d","Date","date"],["a","Montant en euros","number"],["who","Payé à (ou reçu de)"],["c","Catégorie","sel",S.cats.map(c=>[c,c])]],o=>{o.d=o.d||today();S.memo[o.who.toLowerCase()]=o.c;upsert(S.tx,t,o)},t?()=>S.tx=S.tx.filter(x=>x!==t):null)}
+const suggest=w=>{const c=S.memo[w.trim().toLowerCase()];if(c&&$("#f_c"))$("#f_c").value=c};
+function editGoal(id){const g=S.goals.find(x=>x.id===id);form("Objectif",g||{type:"Épargne",done:0},[["type","Type","sel",["Dette","Épargne","Économie","Projet"].map(x=>[x,x])],["n","Nom"],["target","Montant visé","number"],["done","Déjà mis ou remboursé","number"]],o=>upsert(S.goals,g,o),g?()=>S.goals=S.goals.filter(x=>x!==g):null)}
+function editLim(i){const c=S.cats[i];form("Seuil : "+e(c),{v:S.lim[c]},[["v","Maximum par mois (0 = aucun)","number"]],o=>S.lim[c]=o.v)}
+function editCat(){form("Nouvelle catégorie",{},[["n","Nom"]],o=>{if(!S.cats.includes(o.n))S.cats.push(o.n)})}
+function editReward(id){const r=S.rewards.find(x=>x.id===id);form("Récompense",r||{c:100},[["n","Nom"],["c","Prix en pièces","number"]],o=>upsert(S.rewards,r,o),r?()=>S.rewards=S.rewards.filter(x=>x!==r):null)}
+function buy(id){const r=S.rewards.find(x=>x.id===id);if(S.gold>=r.c&&confirm("Acheter "+r.n+" ?")){S.gold-=r.c;save();draw()}}
+function download(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:name.endsWith("ics")?"text/calendar":"application/json"}));a.download=name;document.body.append(a);a.click();a.remove()}
+async function restore(f){try{const x=JSON.parse(await f.text());if(!Array.isArray(x.habits))throw 0;if(confirm("Remplacer les données actuelles ?")){S=x;save();go("home")}}catch(z){alert("Ce fichier n'est pas une sauvegarde Obsidienne.")}}
+function ics(){const L=S.habits.filter(h=>h.notif&&h.t);if(!L.length)return alert("Coche « Rappel » et mets une heure sur au moins une habitude.");
+ const R={j:"DAILY",s:"WEEKLY",m:"MONTHLY","2m":"MONTHLY;INTERVAL=2",t:"MONTHLY;INTERVAL=3",a:"YEARLY"},C=["MO","TU","WE","TH","FR","SA","SU"];
+ download("rappels.ics",["BEGIN:VCALENDAR","VERSION:2.0","PRODID:obsidienne",...L.flatMap(h=>["BEGIN:VEVENT","UID:"+h.id,"DTSTAMP:"+today().replace(/-/g,"")+"T000000Z","DTSTART:"+today().replace(/-/g,"")+"T"+h.t.replace(":","")+"00","DURATION:PT"+(h.min||5)+"M",...(h.per==="u"?[]:["RRULE:FREQ="+((h.per==="j"||h.per==="s")?"WEEKLY;BYDAY="+h.days.map(i=>C[i]).join(","):R[h.per])+(h.end?";UNTIL="+h.end.replace(/-/g,"")+"T235959":"")]),"SUMMARY:"+h.n.replace(/[,;]/g," "),"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Quête","TRIGGER:PT0M","END:VALARM","END:VEVENT"]),"END:VCALENDAR"].join("\r\n"))}
+
+function draw(){const top=stack[stack.length-1];
+ $("#app").innerHTML=(top?`<div class="row sp" style="margin-bottom:12px"><button onclick="back()">‹ Retour</button><button onclick="go('home')">⌂ Accueil</button></div>`:"")+(top?V[top[0]](top[1]):V[tab]());
+ $("#nav").innerHTML=[["home","⌂","Accueil"],["quests","⚔️","Quêtes"],["habits","🔁","HABITS"],["plan","🗓️","Planning"],["money","💰","Argent"],["shop","🛒","Boutique"]].map(([k,i,l])=>`<button class="${tab===k?"on":""}" onclick="go('${k}')"><b>${i}</b>${l}</button>`).join("")}
+penalties();draw();
+let seen=today();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&today()!==seen){seen=pick=today();month=seen.slice(0,7);penalties();draw()}});
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
+</script><style>
+body{background:radial-gradient(90% 45% at 50% -5%,#4b1d95aa,transparent 70%),radial-gradient(60% 40% at 100% 90%,#2a0f5c88,transparent),#05030a fixed}
+body:before{content:"";position:fixed;inset:-100px 0 0;z-index:-1;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 20% 30%,#b794ff,transparent),radial-gradient(1px 1px at 70% 60%,#5ee6ff,transparent),radial-gradient(2px 2px at 45% 85%,#8b5cf6,transparent);background-size:170px 190px,130px 150px,210px 230px;animation:up 30s linear infinite alternate;opacity:.55}
+@keyframes up{to{transform:translateY(90px)}}@keyframes pop{from{transform:scale(.7);opacity:0}}
+.sys{border-color:#a855f7;background:linear-gradient(160deg,#24104a,#0b0616);box-shadow:inset 0 0 36px #a855f744}
+.item{background:#140d26e6;border-color:#3d2470;box-shadow:0 0 14px #7c3aed22}
+button,.btn{transition:transform .12s,box-shadow .2s}button:active,.btn:active{transform:scale(.92);box-shadow:0 0 18px #a855f7}
+#toast{position:fixed;left:20px;right:20px;top:35%;z-index:9;text-align:center;font-size:20px;font-weight:700;animation:pop .3s;pointer-events:none}
+.bottle{width:64px;height:120px;border:2px solid var(--c);border-radius:14px 14px 20px 20px;display:flex;align-items:flex-end;overflow:hidden;flex:none}.bottle i{width:100%;background:linear-gradient(#5ee6ff,#4f46e5);transition:height .6s}
+.cols{display:flex;gap:3px;align-items:flex-end;height:100px}.cols span{flex:1;text-align:center;font-size:10px;color:var(--m);display:flex;flex-direction:column;justify-content:flex-end;height:100%}.cols i{background:linear-gradient(#c084fc,#6d28d9);border-radius:4px 4px 0 0;min-height:2px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal button{padding:8px 0;font-size:13px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>
+const CATS={"Transport":"Entretien équipement véhicule|Carburant|Avion, train, bateau|Transport et autres|Péage|Transport en commun|Stationnement","Épargne et placement":"","À catégoriser":"","Achat et shopping":"Autres|High-tech et jeux vidéo|Cadeaux|Vêtements|Chaussures|Accessoires|Livres|Musique|Tabac, presse","Alimentation et restaurant":"Supermarché, épicerie|Restaurant, snack|Marché|Autres","Assurance et prévoyance":"","Enfants":"Frais de scolarité","Loisirs et vacances":"Coiffure, esthétique|Abonnement multimédia|Sortie culturelle","Logement et charges":"Travaux, entretien|Eau|Électricité|Gaz","Travail et études":"Dépenses professionnelles|Travail et études, autres","Impôts, taxes et frais":"Frais bancaires","Animaux":"Animaux, autres","Revenus":"Salaire|Autres revenus|Remboursement"};
+function upgrade(){if(S.v===2)return;const c=Object.entries(CATS).flatMap(([a,b])=>b?b.split("|").map(x=>a+" › "+x):[a]);
+ S.tx.forEach(t=>{if(t.c==="Revenu")t.c="Revenus › Autres revenus"});S.cats=[...new Set([...c,...S.tx.map(t=>t.c)])];
+ Object.assign(S,{v:2,inv:{},water:{},waterGoal:2000,active:{},won:{},bonus:{},side:[
+ {id:"s1",n:"📵 2 h sans téléphone",d:1,c:40,x:40},{id:"s2",n:"🍔 Une semaine sans fast-food",d:7,c:200,x:200},{id:"s3",n:"🚶 10 000 pas",d:1,c:30,x:30},{id:"s4",n:"🌙 3 jours couché avant 23 h",d:3,c:100,x:100},{id:"s5",n:"👹 Boss : 7 jours avec tout le socle",d:7,c:500,x:500}]});save()}
+upgrade();
+const ITEMS={xp:["🧪 Potion double XP (1 h)",200],hp:["❤️ Potion de soin (+50 PV)",120],shield:["🛡️ Amulette anti-punition",300],jackpot:["💠 Cristal rare (niveau 30)",800]};
+function toast(m){$("#toast")?.remove();const d=document.createElement("div");d.id="toast";d.className="sys";d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),1800)}
+function gain(x,c){S.xp+=x;S.gold+=c}
+function buyItem(k){const [n,c]=ITEMS[k];if(S.gold<c||(k==="jackpot"&&S.xp<2900))return toast("Pas encore accessible");if(!confirm("Acheter "+n+" ?"))return;S.gold-=c;S.inv[k]=(S.inv[k]||0)+1;save();draw()}
+function use(k){if(!S.inv[k])return;if(k==="shield")return toast("Elle agit toute seule à la prochaine punition");S.inv[k]--;if(k==="xp")S.boost=Date.now()+36e5;if(k==="hp")S.hp=Math.min(100,S.hp+50);if(k==="jackpot")gain(1000,500);save();draw();toast("Objet utilisé")}
+function drink(n){const d=today();S.water[d]=Math.max(0,(S.water[d]||0)+n);if(S.water[d]>=S.waterGoal&&!S.bonus["w"+d]){S.bonus["w"+d]=1;gain(20,10);toast("Objectif d'eau atteint : +20 XP")}save();draw()}
+function waterGoal(){form("Objectif d'eau",{l:S.waterGoal/1000},[["l","Litres par jour","number"]],o=>S.waterGoal=(o.l||2)*1000)}
+function streak(){const d=new Date();let n=0;for(let i=0;i<400;i++){const k=iso(d),q=S.habits.filter(h=>h.perm&&h.per==="j"&&h.born<=k&&due(h,k)),ok=q.length&&q.every(h=>count(h,k)>=h.f);if(!q.length&&S.habits.some(h=>h.perm&&off(h,k))){d.setDate(d.getDate()-1);continue}if(ok)n++;else if(i)break;d.setDate(d.getDate()-1)}
+ [[7,100],[30,500],[100,2000]].forEach(([j,c])=>{if(n>=j&&!S.bonus["s"+j]){S.bonus["s"+j]=1;S.gold+=c;save();toast("Série de "+j+" jours : +"+c+" pièces")}});return n}
+/* Bilans */
+function range(r){const d=new Date(),a=new Date();if(r==="s")a.setDate(a.getDate()-(a.getDay()+6)%7);if(r==="m")a.setDate(1);if(r==="a")a.setMonth(0,1);const out=[];for(let x=day(iso(a));iso(x)<=iso(d);x.setDate(x.getDate()+1))out.push(iso(x));return out}
+function stats(r){const ds=range(r);return S.habits.map(h=>{let exp=0,done=0;ds.forEach(k=>{if(k<h.born)return;done+=(S.log[h.id]||{})[k]||0;if(h.days.includes((day(k).getDay()+6)%7)&&!off(h,k)&&!(h.end&&k>h.end))exp+=h.per==="j"?h.f:h.f/({s:h.days.length,m:30,"2m":60,t:91,a:365,u:365}[h.per])});exp=Math.round(exp);return{h,exp,done:Math.min(done,exp||done)}}).filter(x=>x.exp>0||x.done)}
+const pct=a=>{const e_=a.reduce((s,x)=>s+x.exp,0);return e_?Math.min(100,Math.round(a.reduce((s,x)=>s+x.done,0)/e_*100)):0};
+const cols=a=>`<div class="cols">${a.map(([l,v,m])=>`<span><i style="height:${m?v/m*85:0}%"></i>${l}</span>`).join("")}</div>`;
+const dayRate=k=>{const q=S.habits.filter(h=>h.per==="j"&&h.born<=k&&h.days.includes((day(k).getDay()+6)%7));return q.length?Math.round(q.filter(h=>((S.log[h.id]||{})[k]||0)>=h.f).length/q.length*100):0};
+let rep="j",mode="j",cur=today();
+V.report=()=>{const a=stats(rep),p=pct(a),good=a.filter(x=>x.done>=x.exp),bad=a.filter(x=>x.done<x.exp).sort((x,y)=>y.h.pr-x.h.pr||x.done/x.exp-y.done/y.exp),ds=range(rep);
+ const chart=rep==="a"?Array.from({length:day(today()).getMonth()+1},(_,m)=>{const z=ds.filter(k=>+k.slice(5,7)===m+1);return[m+1,Math.round(z.reduce((s,k)=>s+dayRate(k),0)/(z.length||1)),100]}):ds.map(k=>[+k.slice(8),dayRate(k),100]);
+ const list=l=>l.map(x=>`<div class="item">${e(emo(x.h))} ${e(x.h.n)} <small>${x.done}/${x.exp}</small></div>`).join("")||'<p class="m">Rien ici.</p>';
+ return `<h1>Bilan</h1><div class="row">${[["j","Jour"],["s","Semaine"],["m","Mois"],["a","Année"]].map(([k,l])=>`<button class="${rep===k?"on":""}" onclick="rep='${k}';draw()">${l}</button>`).join("")}</div>
+ <div class="sys" style="margin-top:12px"><div class="big">${p} %</div>${p>=80?"Excellent, Chasseur.":p>=50?"Bonne base, il reste de la marge.":"Le Système conseille de viser d'abord 3 quêtes du socle."}${bar(p,100)}</div>${rep==="j"?"":cols(chart)}
+ ${bad[0]?`<div class="item"><b>À améliorer en premier :</b> ${e(bad[0].h.n)}. Fixe-lui une heure précise, ou baisse sa fréquence.</div>`:""}<h2>Réussi (${good.length})</h2>${list(good)}<h2>À travailler (${bad.length})</h2>${list(bad)}`};
+function stopDay(){if(!confirm("Arrêter les quêtes pour aujourd'hui ?"))return;if(!confirm("Tu confirmes ? Voici ensuite ton bilan."))return;S.stopped=today();save();rep="j";push(["report"])}
+function resume(){if(confirm("Reprendre les quêtes ?")){S.stopped="";save();draw()}}
+function lite(){S.lite=S.lite===today()?"":today();save();draw()}
+/* Quêtes secondaires */
+const age=k=>Math.round((day(today())-day(k))/864e5)+1;
+V.side=()=>`<h1>Quêtes secondaires</h1>${S.side.map(q=>{const a=S.active[q.id],done=S.won[q.id]===today();return `<div class="item"><b onclick="editSide('${q.id}')">${e(q.n)}</b><br><small>${q.d} j, +${q.x} XP, +${q.c} pièces</small>${a?bar(age(a),q.d):""}<br>${done?"Réussie aujourd'hui ✓":!a?`<button onclick="sideStart('${q.id}')">Lancer</button>`:`<button class="main" onclick="sideWin('${q.id}')" ${age(a)<q.d?"disabled style='opacity:.4'":""}>Réussie (jour ${Math.min(age(a),q.d)}/${q.d})</button> <button onclick="sideStart('${q.id}',1)">Abandonner</button>`}</div>`}).join("")}<button onclick="editSide()">Créer une quête secondaire</button>`;
+function sideStart(id,stop){if(stop)delete S.active[id];else S.active[id]=today();save();draw()}
+function sideWin(id){const q=S.side.find(x=>x.id===id);if(!confirm("Tu l'as vraiment réussie ?"))return;gain(q.x,q.c);const k=["xp","hp","shield"][Math.random()*3|0];if(q.d>=3)S.inv[k]=(S.inv[k]||0)+1;delete S.active[id];S.won[id]=today();save();draw();toast(q.d>=3?"Victoire ! Objet : "+ITEMS[k][0]:"Victoire !")}
+function editSide(id){const q=S.side.find(x=>x.id===id);form("Quête secondaire",q||{d:1,c:30,x:30},[["n","Nom"],["d","Durée en jours","number"],["x","XP","number"],["c","Pièces","number"]],o=>{o.d=Math.max(1,o.d);upsert(S.side,q,o)},q?()=>S.side=S.side.filter(x=>x!==q):null)}
+/* Accueil, quêtes, boutique */
+const only=q=>S.lite===today()?q.filter(h=>h.perm):q;
+function advice(){const d=[1,2,3].map(i=>{const x=new Date();x.setDate(x.getDate()-i);return iso(x)});const h=S.habits.find(h=>h.perm&&h.per==="j"&&d.every(k=>h.born<=k&&!(S.log[h.id]||{})[k]));
+ return h?`« ${e(h.n)} » bloque depuis 3 jours. <button onclick="editHabit('${h.id}')">Ajuster l'heure ou la fréquence</button>`:["Commence par la quête la plus importante.","Prépare ce soir ce qui te ferait rater demain.","2 minutes suffisent pour démarrer une quête difficile.","Un jour raté n'efface pas tes progrès. Reprends maintenant."][day(today()).getDate()%4]}
+const oldHome=V.home;V.home=()=>{const lv=Math.floor(S.xp/100)+1,rank="EDCBAS"[[30,100,220,380,600].filter(n=>lv>=n).length],w=S.water[today()]||0,q=only(sorted(today())),ok=q.filter(h=>count(h,today())>=h.f).length;
+ const m=today().slice(0,7),rest=S.tx.filter(t=>t.d.startsWith(m)).reduce((s,t)=>s+(isInc(t)?t.a:-t.a),0),now=day(today()),left=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1;
+ return `<div class="sys"><div class="row sp"><div><h1>Chasseur</h1><span class="m">Rang ${rank}, série 🔥 ${streak()} j</span></div><div class="big">Niv. ${lv}</div></div><small>XP ${S.xp%100}/100</small>${bar(S.xp%100,100)}<small>PV ${S.hp}/100</small>${bar(S.hp,100,"var(--r)")}<b style="color:var(--g)">🪙 ${S.gold}</b>${S.boost>Date.now()?" · 🧪 XP ×2":""}</div>
+ <div class="item"><b style="color:#c084fc">Système</b><br>${advice()}</div>
+ <div class="item row"><div class="bottle"><i style="height:${Math.min(100,w/S.waterGoal*100)}%"></i></div><div class="grow"><b onclick="waterGoal()">💧 ${w/1000} L sur ${S.waterGoal/1000} L</b><br><button class="main" onclick="drink(250)">+ 1 verre</button> <button onclick="drink(-250)">−</button></div></div>
+ ${rest>0?`<div class="item">Argent libre par jour : <b>${eur(rest/left)}</b></div>`:""}
+ <div class="row wrap"><button onclick="push(['side'])">⚔️ Secondaires et boss</button><button onclick="push(['report'])">📊 Bilans</button><button onclick="lite()">${S.lite===today()?"Mode normal":"Mauvaise journée"}</button></div>
+ <h2>Quêtes : ${ok}/${q.length}</h2>${bar(ok,q.length)}${S.stopped===today()?'<div class="item">Journée terminée. <button onclick="resume()">Reprendre</button></div>':q.slice(0,4).map(h=>quest(h)).join("")+'<button class="main" style="width:100%" onclick="go(\'quests\')">Voir toutes mes quêtes</button><p><button class="del" style="width:100%" onclick="stopDay()">J\'arrête pour aujourd\'hui</button></p>'}`};
+const oldQ=V.quests;V.quests=()=>{if(S.stopped===today())return `<h1>Quêtes</h1><div class="item">Journée terminée. <button onclick="resume()">Reprendre</button></div>`;const all=S.habits;S.habits=only(all);const h=oldQ();S.habits=all;return h+'<button class="del" onclick="stopDay()">J\'arrête pour aujourd\'hui</button>'};
+const oldShop=V.shop;V.shop=()=>oldShop().replace("<h2>Mes données</h2>",`<h2>Objets magiques</h2>${Object.entries(ITEMS).map(([k,[n,c]])=>`<div class="item"><b>${n}</b><br><small>${c} pièces, en stock : ${S.inv[k]||0}</small><br><button onclick="buyItem('${k}')">Acheter</button> <button onclick="use('${k}')">Utiliser</button></div>`).join("")}<h2>Mes données</h2>`);
+/* Planning jour, semaine, mois, année */
+function setDay(k){cur=pick=k;mode="j";draw()}
+function shift(n){const d=day(cur);if(mode==="j")d.setDate(d.getDate()+n);else if(mode==="s")d.setDate(d.getDate()+7*n);else if(mode==="m")d.setMonth(d.getMonth()+n,1);else d.setFullYear(d.getFullYear()+n);cur=iso(d);draw()}
+const planned=k=>S.habits.filter(h=>["j","s"].includes(h.per)&&h.days.includes((day(k).getDay()+6)%7)&&!(h.end&&k>h.end)).sort((a,b)=>(a.t||"99").localeCompare(b.t||"99")||b.pr-a.pr);
+V.plan=()=>{const d=day(cur),y=d.getFullYear(),m=d.getMonth();let body="";
+ if(mode==="j")body=planned(cur).map(h=>`<div class="item" onclick="editHabit('${h.id}')"><small>${h.t||"Dans la journée"}</small><br>${e(emo(h))} ${e(h.n)} ${((S.log[h.id]||{})[cur]||0)>=h.f?"✓":""}</div>`).join("");
+ if(mode==="s"){d.setDate(d.getDate()-(d.getDay()+6)%7);body=DAYS.map(l=>{const k=iso(d);d.setDate(d.getDate()+1);const q=planned(k),t=q.filter(h=>h.t||h.per==="s");return `<div class="item" onclick="setDay('${k}')"><b>${l} ${+k.slice(8)}</b> <small>${q.length} quêtes, ${dayRate(k)} %</small><br>${t.map(h=>e((h.t?h.t+" ":"")+h.n)).join("<br>")}</div>`}).join("")}
+ if(mode==="m"){const first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();body=`<div class="cal">${DAYS.map(l=>`<small>${l}</small>`).join("")}${"<span></span>".repeat(first)}${Array.from({length:n},(_,i)=>{const k=iso(new Date(y,m,i+1,12)),r=dayRate(k);return `<button onclick="setDay('${k}')" style="background:rgba(139,92,246,${.12+r/120})${k===today()?";outline:2px solid var(--c)":""}">${i+1}</button>`}).join("")}</div>`}
+ if(mode==="a")body=`<div class="cal" style="grid-template-columns:repeat(3,1fr)">${Array.from({length:12},(_,i)=>{const z=Object.values(S.log).reduce((s,l)=>s+Object.entries(l).filter(([k])=>k.startsWith(y+"-"+String(i+1).padStart(2,"0"))).reduce((a,[,v])=>a+v,0),0);return `<button onclick="cur='${y}-${String(i+1).padStart(2,"0")}-01';mode='m';draw()">${new Date(y,i).toLocaleDateString("fr-FR",{month:"short"})}<br><small>${z} ✓</small></button>`}).join("")}</div>`;
+ return `<h1>Planning</h1><div class="row">${[["j","Jour"],["s","Semaine"],["m","Mois"],["a","Année"]].map(([k,l])=>`<button class="${mode===k?"on":""}" onclick="mode='${k}';draw()">${l}</button>`).join("")}</div><div class="row sp" style="margin:12px 0"><button onclick="shift(-1)">‹</button><b>${mode==="a"?y:d.toLocaleDateString("fr-FR",{month:"long",year:"numeric",...(mode==="j"?{day:"numeric",weekday:"short"}:{})})}</b><button onclick="shift(1)">›</button></div>${body}`};
+/* Argent : graphiques et grandes catégories */
+function isInc(t){return t.c.startsWith("Revenu")}
+V.money=()=>{const tx=S.tx.filter(t=>t.d.startsWith(month)),g={},sub={};let inc=0,out=0;tx.forEach(t=>{if(isInc(t))inc+=t.a;else{out+=t.a;const k=t.c.split(" › ")[0];g[k]=(g[k]||0)+t.a;sub[t.c]=(sub[t.c]||0)+t.a}});
+ const top=Object.entries(g).sort((a,b)=>b[1]-a[1]),C=["#a855f7","#5ee6ff","#ffcc66","#ff5d7a","#6366f1","#34d399","#f472b6","#94a3b8"];let acc=0;const pie=top.map(([,v],i)=>{const a=acc;acc+=v/out*100;return `${C[i%8]} ${a}% ${acc}%`}).join();
+ const six=[5,4,3,2,1,0].map(i=>{const d=day(month+"-01");d.setMonth(d.getMonth()-i);const k=iso(d).slice(0,7);return[k.slice(5),S.tx.filter(t=>t.d.startsWith(k)&&!isInc(t)).reduce((s,t)=>s+t.a,0)]}),max=Math.max(1,...six.map(x=>x[1]));
+ const subs=[...new Set(tx.filter(t=>/abonnement/i.test(t.c)).map(t=>t.who))];
+ return `<h1>Argent</h1><input type="month" value="${month}" onchange="month=this.value||month;draw()"><div class="sys"><small>Reste du mois</small><div class="big">${eur(inc-out)}</div>Revenus ${eur(inc)}<br>Dépenses ${eur(out)}</div><p><button class="main" onclick="editTx()">Ajouter une transaction</button></p>
+ ${out?`<div style="width:170px;height:170px;border-radius:50%;margin:auto;background:conic-gradient(${pie})"></div>`:""}${top.map(([k,v],i)=>`<div class="item"><b style="color:${C[i%8]}">●</b> ${e(k)} <b>${eur(v)}</b> <small>${Math.round(v/out*100)} %</small></div>`).join("")}
+ ${subs.length?`<div class="item"><b>Abonnements :</b> ${e(subs.join(", "))}</div>`:""}<h2>Dépenses sur 6 mois</h2>${cols(six.map(([l,v])=>[l,v,max]))}
+ <h2>Seuils par sous-catégorie</h2>${Object.entries(sub).map(([c,v])=>{const l=S.lim[c],hot=l&&v>=l*.8;return `<div class="item" onclick="editLim(${S.cats.indexOf(c)})">${hot?"⚠️ ":""}${e(c)} : ${eur(v)}${l?" sur "+eur(l):" (toucher pour fixer un seuil)"}${l?bar(v,l,hot?"var(--r)":""):""}</div>`}).join("")}
+ <h2>Dettes, épargne et projets</h2>${S.goals.map(x=>`<div class="item" onclick="editGoal('${x.id}')"><b>${e(x.type)} : ${e(x.n)}</b><br>${eur(x.done)} sur ${eur(x.target)}${bar(x.done,x.target,"var(--g)")}</div>`).join("")}<button onclick="editGoal()">Nouvel objectif</button>
+ <h2>Transactions</h2>${[...tx].sort((a,b)=>b.d.localeCompare(a.d)).map(t=>`<div class="item" onclick="editTx('${t.id}')"><b>${e(t.who)}</b> ${isInc(t)?"+":"−"}${eur(t.a)}<br><small>${t.d.split("-").reverse().join("/")}, ${e(t.c)}</small></div>`).join("")}<button onclick="editCat()">Nouvelle catégorie</button>`};
+draw();
+</script>
+<style>
+body{background:radial-gradient(80% 40% at 50% 0,#3b22a8aa,transparent 70%),radial-gradient(60% 45% at 0 100%,#0a3aa066,transparent),#020208 fixed}
+h1,h2{letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 12px #6ea8ff}
+.sys,.item{position:relative;background:linear-gradient(170deg,#0d1238f2,#070716f2);border:1px solid #4f8cff;box-shadow:0 0 14px #3b6cff55,inset 0 0 24px #6a3cff33}
+.item{border-radius:3px;border-color:#2d4a9e}.sys{border-width:2px}
+.sys:after{content:"";position:absolute;left:12%;right:12%;top:0;height:3px;background:#bfe0ff;box-shadow:0 0 18px 4px #4f8cff}
+button,.btn{border:1px solid #5b6fd6;border-radius:3px;background:#121a45}nav button{border:0;background:none}.main,.on{background:linear-gradient(135deg,#2563eb,#9333ea)}
+nav{background:#05071af5;border-top:2px solid #4f8cff;box-shadow:0 -4px 18px #3b6cff66}
+.crest{width:96px;height:110px;flex:none;display:grid;place-items:center;font:900 46px "Avenir Next Condensed";clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(#fff 0,var(--a) 35%,#0b0824 75%);text-shadow:0 0 14px #000;animation:aura 2s infinite alternate}
+@keyframes aura{to{filter:brightness(1.6) drop-shadow(0 0 14px var(--a))}}
+.over{position:fixed;inset:0;z-index:20;background:#020210ee;display:grid;place-items:center;padding:24px;text-align:center}
+.over .sys{width:100%;max-width:360px}.breath{width:120px;height:120px;margin:24px auto;border-radius:50%;background:radial-gradient(#8ab4ff,#4c1d95);animation:br 8s infinite}@keyframes br{50%{transform:scale(1.6)}}
+.hide main b,.hide main .big,.hide main .pie{filter:blur(7px)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid button{padding:14px 6px}
+</style>
+<script>
+const X={};
+S.books??={};S.check??={};S.seen??=today();
+const cats=()=>S.cats.map(c=>[c,c]);
+/* Carnets : clé, rubrique, titre, champs */
+const BOOKS=[
+["but","Cap","Mes 3 objectifs 2027 et pourquoi",[["n","Objectif"],["x","Pourquoi je le fais","area"]]],
+["idee","Cap","Boîte à idées",[["n","Idée"]]],["report","Cap","Quêtes reportées",[["n","Quête"],["x","Raison"],["d","Reportée au","date"]]],
+["devoir","Études","Devoirs",[["n","Devoir"],["d","Date limite","date"]]],["exam","Études","Examens",[["n","Matière"],["d","Date","date"]]],
+["note","Études","Notes et moyennes",[["n","Matière"],["v","Note sur 20","number"]]],["heure","Études","Heures travaillées",[["n","Matière"],["v","Heures","number"]]],
+["fiche","Études","Fiches (révision espacée)",[["n","Question"],["x","Réponse","area"]]],["flou","Études","Points pas compris",[["n","Point"]]],["dip","Études","Objectif de diplôme",[["n","Diplôme"],["d","Date visée","date"]]],
+["plan","Entreprise","Plan de reprise",[["n","Étape"],["d","Échéance","date"]]],["pere","Entreprise","Question du jour à papa",[["n","Question"],["x","Ce qu'il m'a appris","area"]]],
+["ca","Entreprise","Chiffre d'affaires et marge",[["n","Mois"],["v","Chiffre d'affaires","number"],["w","Charges","number"]]],
+["client","Entreprise","Clients à relancer",[["n","Client"],["d","Relancer le","date"],["x","Notes"]]],["fourn","Entreprise","Fournisseurs",[["n","Fournisseur"],["x","Contact et notes"]]],
+["admin","Entreprise","Échéances administratives",[["n","Démarche"],["d","Date","date"]]],["comp","Entreprise","Compétences à acquérir",[["n","Compétence (compta, vente, gestion)"]]],["bilanb","Entreprise","Bilan business mensuel",[["n","Mois"],["x","Ce qui marche, ce qui bloque","area"]]],
+["rec","Argent","Transactions récurrentes",[["n","Payé à"],["v","Montant","number"],["c","Catégorie","sel",cats()]]],["att","Argent","Gros achat : attendre 48 h",[["n","Achat"],["v","Prix","number"]]],
+["muscu","Santé","Séances et charges",[["n","Exercice"],["v","Charge en kg","number"],["x","Séries et répétitions"]]],["repas","Santé","Idées de repas",[["n","Repas"]]],["course","Santé","Liste de courses",[["n","Article"]]],
+["coran","Foi et cœur","Progression Coran",[["n","Sourate"],["v","Page atteinte (sur 604)","number"]]],["invo","Foi et cœur","Invocations à réviser",[["n","Invocation"],["x","Texte","area"]]],
+["grat","Foi et cœur","Journal de gratitude",[["n","Merci pour..."]]],["proche","Foi et cœur","Proches à appeler",[["n","Nom"],["d","Appeler le","date"]]],["anniv","Foi et cœur","Anniversaires",[["n","Nom"],["d","Date","date"]]],
+["revue","Bilans","Revue du dimanche",[["n","Semaine du"],["x","Victoires, blocages, priorité suivante","area"]]],["vict","Bilans","Frise de mes victoires",[["n","Victoire"],["d","Date","date"]]],
+["lettre","Bilans","Lettre à moi dans un an",[["n","Titre"],["x","Ma lettre","area"],["d","À relire le","date"]]],["cit","Bilans","Mes citations",[["n","Citation"]]]];
+const B=k=>S.books[k]??=[];
+const plus=(d,n)=>{const x=day(d);x.setDate(x.getDate()+n);return iso(x)};
+const left=d=>Math.round((day(d)-day(today()))/864e5);
+X.edit=(k,id)=>{const b=BOOKS.find(z=>z[0]===k),it=B(k).find(z=>z.id===id);form(b[2],it||{d:today()},b[3],o=>upsert(B(k),it,o),it?()=>S.books[k]=B(k).filter(z=>z!==it):null)};
+X.tick=(k,id)=>{const it=B(k).find(z=>z.id===id);if(k==="fiche"||k==="invo"){it.lv=(it.lv||0)+1;it.next=plus(today(),[1,3,7,14,30][Math.min(it.lv-1,4)]);toast("Prochaine révision le "+it.next.split("-").reverse().join("/"))}else it.ok=!it.ok;save();draw()};
+V.book=k=>{const b=BOOKS.find(z=>z[0]===k),l=B(k);let top="";
+ if(k==="note"||k==="heure"){const g={};l.forEach(i=>(g[i.n]??=[]).push(+i.v));top=Object.entries(g).map(([n,a])=>`<div class="sys">${e(n)} : <b>${(a.reduce((s,v)=>s+v,0)/(k==="note"?a.length:1)).toFixed(1)}${k==="note"?" / 20":" h"}</b></div>`).join("")}
+ if(k==="att")top='<p class="m">Attends 48 h avant de décider.</p>';
+ return `<h1>${b[2]}</h1>${top}<button class="main" onclick="X.edit('${k}')">Ajouter</button>${l.map(i=>{const hasD=b[3].some(f=>f[0]==="d"),n=hasD&&i.d?left(k==="anniv"?(today().slice(0,4)+i.d.slice(4)<today()?+today().slice(0,4)+1:today().slice(0,4))+i.d.slice(4):i.d):null;
+ return `<div class="item row ${i.ok?"done":""}"><button class="check" onclick="X.tick('${k}','${i.id}')">${i.ok?"✓":""}</button><div class="grow" onclick="X.edit('${k}','${i.id}')"><b>${e(i.n)}</b><br><small>${[n!==null&&(n>=0?"J-"+n:"passé de "+-n+" j"),i.v&&e(i.v),k==="ca"&&"marge "+eur(i.v-i.w),k==="att"&&(Date.now()-day(i.born)>1728e5?"tu peux décider":"attends encore"),i.next&&"revoir le "+i.next.split("-").reverse().join("/"),i.x&&e(i.x)].filter(Boolean).join(" · ")}</small></div></div>`}).join("")}`};
+/* Statistiques et radar */
+const STAT={Force:/Sport/,Intelligence:/Études|Compétences|Business|Créativité|Stratégie|Financements/,Foi:/Religion/,Vitalité:/Hygiène|Nutrition|sommeil|Énergie/,Discipline:/./};
+function powers(){const r={Force:10,Intelligence:10,Foi:10,Vitalité:10,Discipline:10};S.habits.forEach(h=>{let n=S.nodes.find(z=>z.id===h.p);while(n&&n.p)n=S.nodes.find(z=>z.id===n.p);const k=Object.keys(STAT).find(k=>STAT[k].test(n?n.n:""));r[k]+=Object.values(S.log[h.id]||{}).reduce((a,v)=>a+v,0)});return r}
+function radar(){const p=Object.entries(powers()),mx=Math.max(30,...p.map(x=>x[1])),pt=(i,r)=>[150+r*Math.sin(i*1.2566),115-r*Math.cos(i*1.2566)].join(",");
+ return `<svg viewBox="0 0 300 220" width="100%">${[30,55,80].map(r=>`<polygon points="${p.map((_,i)=>pt(i,r))}" fill="none" stroke="#3b5bd6"/>`).join("")}<polygon points="${p.map((x,i)=>pt(i,80*x[1]/mx))}" fill="#8b5cf688" stroke="#9fd0ff" stroke-width="2"/>${p.map(([n,v],i)=>{const [x,y]=pt(i,100).split(",");return `<text x="${x}" y="${y}" fill="#dbe7ff" font-size="11" text-anchor="middle">${n} ${v}</text>`}).join("")}</svg>`}
+/* Fenêtres */
+X.over=html=>{const d=document.createElement("div");d.className="over";d.innerHTML=`<div class="sys">${html}<p><button class="main" onclick="this.closest('.over').remove()">Fermer</button></p></div>`;document.body.append(d)};
+let lastLv=Math.floor(S.xp/100)+1,left_=0,run;
+X.timer=m=>{clearInterval(run);const end=Date.now()+m*6e4;run=setInterval(()=>{left_=Math.max(0,Math.ceil((end-Date.now())/1000));const el=$("#clock");if(el)el.textContent=Math.floor(left_/60)+":"+String(left_%60).padStart(2,"0");if(!left_){clearInterval(run);X.over("<h1>Temps terminé</h1>Valide ta quête.")}},500)};
+V.timer=()=>`<h1>Concentration</h1><div class="sys"><div class="big" id="clock">00:00</div></div><div class="grid">${[5,15,25,45,60].map(m=>`<button onclick="X.timer(${m})">${m} min</button>`).join("")}<button onclick="X.timer(+prompt('Minutes ?')||1)">Autre</button></div>`;
+X.routine=am=>{const re=am?/Fajr|Brossage|Nettoyage|Protection|Lumière|Réveil|Méditation/i:/Isha|Brossage|calme|anti-taches|Point du jour|Dormir/i;push(["routine",re.source])};
+V.routine=src=>{const q=sorted(today()).filter(h=>new RegExp(src,"i").test(h.n)),n=q.find(h=>count(h,today())<h.f);return `<h1>Routine guidée</h1>${n?`<p>Prochaine étape :</p>${quest(n)}`:'<div class="sys">Routine terminée. Bien joué.</div>'}`};
+X.check=()=>{const c=S.check[today()]||{};form("Bilan du soir",c,[["sl","Heures de sommeil la nuit dernière","number"],["bed","Coucher visé ce soir","time"],["en","Énergie sur 5","number"],["mood","Humeur","sel",["Bien","Moyenne","Difficile"].map(x=>[x,x])],["pr","Prières à l'heure (sur 5)","number"],["q1","1. De quoi es-tu fier aujourd'hui ?","area"],["q2","2. Qu'est-ce qui a bloqué ?","area"],["q3","3. Que prépares-tu pour demain ?","area"]],o=>S.check[today()]=o)};
+X.yday=(id)=>{const y=plus(today(),-1),h=S.habits.find(z=>z.id===id);(S.log[id]??={})[y]=(S.log[id][y]||0)+1;gain(h.xp??h.df*10,h.gold??h.df*5);save();draw()};
+V.yday=()=>{const y=plus(today(),-1);return `<h1>Oublis d'hier</h1><p class="m">Valide seulement ce que tu as vraiment fait.</p>${S.habits.filter(h=>h.per==="j"&&h.born<=y&&due(h,y)&&count(h,y)<h.f).map(h=>`<div class="item row sp">${e(h.n)}<button onclick="X.yday('${h.id}')">Fait</button></div>`).join("")||"Rien à rattraper."}`};
+X.flag=k=>{S[k]=!S[k];if(k==="ramadan"){const root=S.nodes.find(n=>n.n==="Religion");["Jeûne","Tarawih","Lire 1 juz"].forEach(n=>{let h=S.habits.find(z=>z.ram&&z.n===n);if(!h){h={id:uid(),p:root?root.id:"",n,e:"🌙",d:"",f:1,per:"j",days:[0,1,2,3,4,5,6],min:0,t:"",fin:"",pr:3,df:2,xp:20,or:10,perm:false,pv:false,born:today(),ram:true};S.habits.push(h)}h.end=S.ramadan?"":plus(today(),-1)})}save();draw()};
+X.arch=id=>{const h=S.habits.find(z=>z.id===id);h.arch=!h.arch;h.end=h.arch?plus(today(),-1):"";save();draw()};
+V.light=()=>`<h1>Alléger</h1><p class="m">Les moins réussies sur 14 jours. Archiver ne supprime rien.</p>${S.habits.filter(h=>h.per==="j").map(h=>[h,Array.from({length:14},(_,i)=>plus(today(),-i)).filter(k=>(S.log[h.id]||{})[k]).length]).sort((a,b)=>b[0].arch-a[0].arch||a[1]-b[1]).slice(0,15).map(([h,n])=>`<div class="item row sp"><span>${e(h.n)} <small>${n}/14</small></span><button onclick="X.arch('${h.id}')">${h.arch?"Réactiver":"Archiver"}</button></div>`).join("")}`;
+X.find=v=>{$("#res").innerHTML=v?S.habits.filter(h=>h.n.toLowerCase().includes(v.toLowerCase())).map(h=>`<div class="item" onclick="editHabit('${h.id}')">${e(h.n)}</div>`).join(""):""};
+X.csv=async f=>{const t=await f.text();let n=0;t.split(/\r?\n/).forEach(l=>{const c=l.split(";").map(x=>x.replace(/"/g,"").trim()),m=c[0]&&c[0].match(/^(\d\d)\/(\d\d)\/(\d{4})$/),a=parseFloat((c[2]||"").replace(/\s/g,"").replace(",","."));if(!m||!a)return;const d=m[3]+"-"+m[2]+"-"+m[1],who=c[1];if(S.tx.some(z=>z.d===d&&z.who===who&&z.a===Math.abs(a)))return;S.tx.push({id:uid(),d,who,a:Math.abs(a),c:a>0?"Revenus › Autres revenus":S.memo[who.toLowerCase()]||"À catégoriser"});n++});save();alert(n?n+" transactions importées.":"Aucune ligne reconnue. Format : JJ/MM/AAAA;libellé;montant");draw()};
+X.zakat=()=>form("Zakat (à faire vérifier)",{},[["s","Épargne détenue depuis un an lunaire","number"],["ni","Nissab du jour (à vérifier)","number"]],o=>setTimeout(()=>X.over(`<h2>Estimation</h2><div class="big">${eur(o.ni&&o.s>=o.ni?o.s*.025:0)}</div>2,5 % si tu atteins le nissab. Confirme avec une personne de confiance.`),50));
+X.pin=()=>form("Code de verrouillage",{},[["p","Code (vide pour retirer)","password"]],o=>S.pin=o.p);
+X.month=o=>Math.round(Array.from({length:30},(_,i)=>dayRate(plus(today(),-i-o-1))).reduce((s,v)=>s+v,0)/30);
+const GO=(v,l)=>`<button onclick="push(['${v}'])">${l}</button>`;
+V.hub=()=>`<h1>Système</h1><div class="sys">${radar()}</div><div class="item">Toi ces 30 derniers jours : ${X.month(0)} %<br>Toi les 30 jours d'avant : ${X.month(30)} %</div><div class="grid">${GO("timer","⏱️ Concentration")}<button onclick="X.routine(1)">🌅 Routine matin</button><button onclick="X.routine(0)">🌙 Routine soir</button><button onclick="X.check()">📝 Bilan du soir</button>${GO("yday","↩️ Oublis d'hier")}${GO("light","🪶 Alléger")}<button onclick="X.over('<h2>Respire</h2><div class=breath></div>Inspire 4 s, expire 4 s.')">😤 Je suis énervé</button><button onclick="X.flag('pause')">${S.pause?"▶ Reprendre les pénalités":"🤒 Malade / voyage"}</button><button onclick="X.flag('ramadan')">🌙 Ramadan : ${S.ramadan?"activé":"non"}</button><button onclick="X.pin()">🔒 Code</button><button onclick="X.flag('hidden')">👁️ Montants : ${S.hidden?"masqués":"visibles"}</button>${GO("guide","❓ Guide")}</div>
+<input placeholder="Chercher une habitude" oninput="X.find(this.value)"><div id="res"></div>${S.trash?`<button onclick="if(confirm('Revenir à avant la dernière suppression ?')){S=JSON.parse(S.trash);save();draw()}">Annuler la dernière suppression</button>`:""}
+${[...new Set(BOOKS.map(b=>b[1]))].map(g=>`<h2>${g}</h2>${BOOKS.filter(b=>b[1]===g).map(b=>`<div class="item row sp" onclick="push(['book','${b[0]}'])"><span>${b[2]}</span><span class="m">${B(b[0]).filter(i=>!i.ok).length||""} ›</span></div>`).join("")}`).join("")}`;
+V.guide=()=>`<h1>Guide</h1><div class="sys">1. Valide tes quêtes du socle.<br>2. Fais le bilan du soir.<br>3. Le dimanche, remplis la revue.<br>4. Chaque semaine, sauvegarde tes données dans Boutique.</div>`;
+const form0=form;form=(t,o,f,done,del)=>form0(t,o,f,done,del?()=>{const c={...S};delete c.trash;S.trash=JSON.stringify(c);del()}:null);
+const home2=V.home;V.home=()=>{const lv=Math.floor(S.xp/100)+1,col=lv>=380?"#f43f5e":lv>=220?"#f59e0b":lv>=100?"#c026d3":lv>=30?"#7c3aed":"#2563eb",rk="EDCBAS"[[30,100,220,380,600].filter(n=>lv>=n).length];
+ const soon=["devoir","exam","admin","client","proche"].flatMap(k=>B(k).filter(i=>!i.ok&&i.d&&left(i.d)<=(k==="exam"?14:3)).map(i=>`${k==="exam"?"Réviser : ":""}${e(i.n)} (J${left(i.d)>0?"-"+left(i.d):""})`));
+ const mins=sorted(today()).filter(h=>h.per==="j").reduce((s,h)=>s+h.min*h.f,0),dates=[1,2,3,4,5,6,7].map(i=>plus(today(),-i)),a=[],b=[];Object.entries(S.check).forEach(([k,c])=>(c.sl>=7?a:b).push(dayRate(k)));const avg=l=>Math.round(l.reduce((s,v)=>s+v,0)/l.length);
+ const msg=[...soon,mins>240&&`Surcharge : ${Math.round(mins/60)} h de quêtes aujourd'hui.`,a.length>2&&b.length>2&&`Avec 7 h de sommeil tu réussis ${avg(a)} %, sinon ${avg(b)} %.`,!dates.some(k=>Object.keys(S.log).some(i=>S.log[i][k]))&&S.seen<dates[2]&&"Content de te revoir. Reprends avec une seule quête.",!S.backup||left(S.backup)<-7?"Pense à sauvegarder tes données (Boutique).":""].filter(Boolean);
+ return `<div class="sys row" style="--a:${col};margin-bottom:8px"><div class="crest">${rk}</div><div class="grow"><small>[ STATUT DU CHASSEUR ]</small><br><b>Aura de rang ${rk}</b><br><small>${e(B("but")[0]?.n||"Écris ton objectif dans Système.")}</small></div></div>${msg.length?`<div class="item"><small>[ NOTIFICATION ]</small><br>${msg.join("<br>")}</div>`:""}${home2()}`};
+const money2=V.money;V.money=()=>{const prev=iso(new Date(+month.slice(0,4),+month.slice(5)-2,1,12)).slice(0,7),sum=m=>S.tx.filter(t=>t.d.startsWith(m)&&!isInc(t)).reduce((s,t)=>s+t.a,0),n=month===today().slice(0,7)?+today().slice(8):new Date(+month.slice(0,4),+month.slice(5),0).getDate(),spent=new Set(S.tx.filter(t=>t.d.startsWith(month)&&!isInc(t)).map(t=>t.d)).size;
+ const debts=S.goals.filter(g=>g.type==="Dette"&&g.done>0&&g.done<g.target).map(g=>{const mo=Math.max(1,-left(g.born||today())/30),x=new Date();x.setMonth(x.getMonth()+Math.ceil((g.target-g.done)/(g.done/mo)));return `${e(g.n)} : fin estimée ${x.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})}`});
+ return money2()+`<h2>Outils</h2><div class="item">Mois précédent : ${eur(sum(prev))}, ce mois : ${eur(sum(month))}<br>Jours sans dépense : ${Math.max(0,n-spent)}<br>${debts.join("<br>")}</div><div class="row wrap"><label class="btn">Importer un CSV<input type="file" accept=".csv,.txt" hidden onchange="X.csv(this.files[0])"></label><button onclick="X.zakat()">Zakat</button><button onclick="push(['book','rec'])">Récurrentes</button><button onclick="push(['book','att'])">Attente 48 h</button></div><p class="m">Fonds d'urgence : crée un objectif « Épargne ».</p>`};
+const plan2=V.plan;V.plan=()=>{const t=S.habits.filter(h=>h.t&&due(h,cur)).map(h=>[h.t,h.fin||h.t]).sort();let at="07:00";const free=[];[...t,["23:00","23:00"]].forEach(([s,f])=>{if(s>at)free.push(at+" à "+s);if(f>at)at=f});return plan2()+(mode==="j"?`<h2>Créneaux libres</h2><div class="item">${free.join("<br>")}</div>`:"")};
+const dl0=download;download=(n,t)=>{if(n.endsWith("json")){S.backup=today();save()}dl0(n,t)};
+const draw0=draw;draw=()=>{draw0();document.body.classList.toggle("hide",!!S.hidden&&tab==="money"&&!stack.length);
+ const b=document.createElement("button");b.className=tab==="hub"?"on":"";b.innerHTML="<b>💠</b>Système";b.onclick=()=>go("hub");$("#nav").append(b);
+ const lv=Math.floor(S.xp/100)+1;if(lv>lastLv)X.over(`<h1>Level up</h1><div class="big">Niv. ${lv}</div>Tu deviens plus fort.`);lastLv=lv;
+ if(Math.floor(streak()/7)>(S.chest||0)){S.chest=Math.floor(streak()/7);S.gold+=150;save();X.over("<h1>Coffre</h1>7 jours réussis : +150 🪙")}if(!streak())S.chest=0};
+/* défis du mois, récurrences, verrou */
+if(!S.v3){S.side.push({id:uid(),n:"🏰 Donjon : 5 jours de socle complet",d:5,c:250,x:250},{id:uid(),n:"👹 Boss du mois : 30 jours sans fast-food",d:30,c:1000,x:1000},{id:uid(),n:"🤲 Une bonne action",d:1,c:20,x:20});S.v3=1}
+const m0=today().slice(0,7);B("rec").forEach(r=>{if(r.last!==m0){r.last=m0;S.tx.push({id:uid(),d:today(),who:r.n,a:+r.v,c:r.c})}});
+S.seen=today();save();draw();
+if(S.pin){const d=document.createElement("div");d.className="over";d.innerHTML='<div class="sys"><h2>Verrouillé</h2><input type="password" inputmode="numeric" placeholder="Code"></div>';d.querySelector("input").oninput=ev=>{if(ev.target.value===S.pin)d.remove()};document.body.append(d)}
+else X.over(`<small>[ SYSTÈME ]</small><h2>La quête quotidienne est arrivée</h2>${sorted(today()).filter(h=>h.pr===3).length} quêtes prioritaires.`);
+</script>
+<style>
+html{background:#0b0616}
+body{background:none!important;padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
+body:before{content:"";position:fixed;inset:0;z-index:-2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='900'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='6' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .2 0 0 0 0 .95 3.2 0 0 0 -1.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") center/cover,radial-gradient(90% 50% at 30% 20%,#3b1570,transparent),#0b0616}
+h1,h2{text-transform:none;letter-spacing:0;font-family:-apple-system,system-ui,sans-serif;text-shadow:0 0 14px #a855f7aa}
+.sys,.item{background:#2a174b8c!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid #b794ff55;border-radius:16px;box-shadow:inset 0 1px 0 #ffffff1f,0 6px 20px #0006;clip-path:none}
+.sys{border-color:#c4a5ff99;box-shadow:0 0 24px #8b5cf655,inset 0 0 30px #8b5cf633}.sys:after{background:#d8c4ff;box-shadow:0 0 16px 3px #a855f7;height:1px}
+button,.btn{border:1px solid #b794ff55;border-radius:11px;background:#3a2266aa}.main,.on{background:linear-gradient(135deg,#7c3aed,#9d6bff)}
+.top{text-align:center;font-weight:700;margin:0 0 12px;text-shadow:0 0 12px #a855f7}
+.status{display:flex;gap:14px;align-items:center}.status .bar{height:6px;margin:2px 0 6px}.lab{display:flex;justify-content:space-between;font-size:12px;color:#c9bdea}
+.shield{width:92px;flex:none;filter:drop-shadow(0 0 10px #a855f7);animation:float 3s ease-in-out infinite alternate}@keyframes float{to{transform:translateY(-4px);filter:drop-shadow(0 0 20px #c084fc)}}
+.water{background:linear-gradient(110deg,#123a6e99,#3a1c6b99)!important;border-color:#60a5fa88}.water .big{font-size:28px;color:#fff}
+.cap{font-size:12px;letter-spacing:.1em;color:#b4a6d9;margin:4px 0}
+.q{display:flex;gap:12px;align-items:center}.q.ok{border-color:#a78bfa;box-shadow:0 0 16px #8b5cf688}
+.q .check{width:30px;height:30px;border-radius:8px;border:2px solid #8d7db8;font-size:13px;padding:0}.q.ok .check{background:#8b5cf6;border-color:#c4b5fd}
+.pill{display:inline-block;font-size:12px;color:#b4a6d9;border:1px solid #ffffff22;border-radius:20px;padding:1px 9px;margin-top:3px}
+.rew{font-size:12px;font-weight:700;color:#fcd34d;border:1px solid #f59e0b99;border-radius:9px;padding:4px 8px;white-space:nowrap;background:#f59e0b14}
+nav{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 8px);border:1px solid #b794ff55!important;border-radius:32px;background:#1a0f33e6!important;-webkit-backdrop-filter:blur(16px);padding:6px!important;box-shadow:0 8px 28px #000a}
+nav button{border-radius:26px!important;border:0!important;background:none}nav button.on{background:#5b3aa066!important;box-shadow:0 0 16px #8b5cf6aa;color:#d8c4ff}
+nav svg{display:block;margin:0 auto 2px;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spark{position:fixed;width:7px;height:7px;border-radius:50%;background:#d8b4fe;box-shadow:0 0 10px #a855f7;z-index:30;pointer-events:none;transition:transform .7s ease-out,opacity .7s}
+</style>
+<script>
+const rankOf=lv=>"EDCBAS"[[30,100,220,380,600].filter(n=>lv>=n).length];
+const shield=r=>`<svg class="shield" viewBox="0 0 100 120" aria-label="Rang ${r}"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6d4bd8"/><stop offset="1" stop-color="#160b33"/></linearGradient></defs><path d="M50 8L88 24V66Q84 94 50 116Q16 94 12 66V24Z" fill="url(#sg)" stroke="#d8c4ff" stroke-width="3"/><path d="M50 16L80 29V65Q76 88 50 106Q24 88 20 65V29Z" fill="none" stroke="#8b5cf6"/><path d="M50 0l9 14-9 9-9-9zM4 50l10 8-4 14zM96 50l-10 8 4 14zM50 98l8 8-8 10-8-10z" fill="#c4b5fd"/><text x="50" y="46" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">RANK</text><text x="50" y="86" text-anchor="middle" fill="#e9ddff" font-size="44" font-family="Georgia,serif" font-weight="700">${r}</text></svg>`;
+const card=h=>{const d=today(),c=count(h,d),ok=c>=h.f;return `<div class="item q ${ok?"ok":""}"><button class="check" onclick="act('${h.id}',1)" aria-label="Valider">${ok?"✓":h.f>1?c+"/"+h.f:""}</button><div class="grow" onclick="editHabit('${h.id}')"><b>${e(emo(h))} ${e(h.n)}</b><br><span class="pill">${h.perm?"Socle":e((path(h.p).split(" › ")[0]||"").split(" ")[0])}${h.min?" · "+h.min+" min":""} · ${h.f}x/${h.per==="j"?"j":h.per==="s"?"sem":h.per==="m"?"mois":"période"}</span></div>${ok?`<span style="color:#4ade80;font-weight:700">✓ Fait</span>`:`<span class="rew">+${h.xp??h.df*10} XP · +${h.gold??h.df*5} Or</span>`}${(S.log[h.id]||{})[d]?`<button onclick="act('${h.id}',-1)" aria-label="Annuler">↺</button>`:""}</div>`};
+const prevHome=V.home;
+V.home=()=>{const t=document.createElement("template");t.innerHTML=prevHome();const note=[...t.content.querySelectorAll(".item")].find(x=>x.textContent.includes("NOTIFICATION"));
+ const lv=Math.floor(S.xp/100)+1,w=S.water[today()]||0,all=only(sorted(today())),pri=all.filter(h=>h.perm||h.pr===3),done=pri.filter(h=>count(h,today())>=h.f).length,shown=[...pri].sort((a,b)=>(count(a,today())>=a.f)-(count(b,today())>=b.f)).slice(0,5),L=n=>n.toFixed(1).replace(".",",");
+ return `<div class="top">Obsidienne · Système Monarque</div><div class="sys status">${shield(rankOf(lv))}<div class="grow"><div class="cap">STATUT DU CHASSEUR</div><div class="row sp"><b style="font-size:19px">Niv. ${lv}</b><small style="color:#fcd34d">Série 🔥 ${streak()} j</small></div><div class="lab"><span>XP${S.boost>Date.now()?" ×2":""}</span><span>${S.xp%100} / 100</span></div>${bar(S.xp%100,100)}<div class="lab"><span>PV</span><span>${S.hp} / 100</span></div>${bar(S.hp,100,"linear-gradient(90deg,#8b5cf6,#fb5a78)")}<b style="color:#fcd34d">🪙 ${S.gold.toLocaleString("fr-FR")} pièces</b></div></div>
+ <div class="item">⚡ ${advice()}</div>${note?note.outerHTML:""}
+ <div class="item water row"><div class="bottle"><i style="height:${Math.min(100,w/S.waterGoal*100)}%"></i></div><div class="grow" onclick="waterGoal()">💧 Hydratation<div><span class="big">${L(w/1000)} L</span> <small>/ ${L(S.waterGoal/1000)} L</small></div></div><button onclick="drink(250)">+ 250ml</button><button onclick="drink(-250)">−</button></div>
+ <h2>Quêtes du jour (${done}/${pri.length})</h2>${bar(done,pri.length)}<div class="cap">SOCLE & PRIORITÉS</div>${S.stopped===today()?'<div class="item">Journée terminée. <button onclick="resume()">Reprendre</button></div>':shown.map(card).join("")}
+ <button class="main" style="width:100%;margin:6px 0" onclick="go('quests')">Voir toutes mes quêtes (${all.length})</button><div class="row wrap"><button onclick="push(['report'])">📊 Bilans</button><button onclick="push(['side'])">⚔️ Boss</button><button onclick="lite()">${S.lite===today()?"Mode normal":"Mauvaise journée"}</button></div>${S.stopped===today()?"":'<button class="del" style="width:100%;margin-top:10px" onclick="stopDay()">J’arrête pour aujourd’hui</button>'}`};
+const prevHub=V.hub;V.hub=()=>prevHub().replace('<div class="grid">',`<div class="grid"><button onclick="push(['plan'])">🗓️ Planning</button><button onclick="push(['shop'])">🛒 Boutique</button>`);
+const ICON={home:'<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',quests:'<path d="M4 4l13 13M20 4L7 17M5 15l4 4M19 15l-4 4"/>',habits:'<path d="M4 12V9a3 3 0 013-3h12l-3-3m4 9v3a3 3 0 01-3 3H5l3 3"/>',money:'<path d="M9 3h6l-2 4h-2zM11 7C6 10 4 14 4 17q0 4 8 4t8-4c0-3-2-7-7-10M12 11v7M14 12h-3q-2 2 1 3t0 2h-3"/>',hub:'<path d="M12 2l9 5v10l-9 5-9-5V7z"/><circle cx="12" cy="12" r="3"/>'};
+const prevDraw=draw;draw=()=>{prevDraw();$("#nav").innerHTML=[["home","Accueil"],["quests","Quêtes"],["habits","Habits"],["money","Budget"],["hub","Système"]].map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}</button>`).join("")};
+let tapX=innerWidth/2,tapY=innerHeight/2;addEventListener("pointerdown",ev=>{tapX=ev.clientX;tapY=ev.clientY},true);
+const prevAct=act;act=(id,n)=>{const before=S.xp;prevAct(id,n);if(S.xp>before)for(let i=0;i<14;i++){const s=document.createElement("i");s.className="spark";s.style.left=tapX+"px";s.style.top=tapY+"px";document.body.append(s);requestAnimationFrame(()=>requestAnimationFrame(()=>{const a=i/14*6.28;s.style.transform=`translate(${Math.cos(a)*70}px,${Math.sin(a)*70}px)`;s.style.opacity=0}));setTimeout(()=>s.remove(),800)}};
+draw();
+</script>
+<style>
+.month{position:relative;width:max-content;margin:0 auto 10px;padding:8px 16px;border:1px solid #b794ff66;border-radius:12px;background:#21143fcc;font-weight:600}
+.month input{position:absolute;inset:0;opacity:0;margin:0}
+.sum{text-align:center;background:linear-gradient(135deg,#10485acc,#3a1c6bcc)!important;border-color:#67e8f988!important}
+.sum .rest{font-size:23px;font-weight:800}.sum .rest b{color:#67e8f9}
+.donut{width:128px;height:128px;border-radius:50%;flex:none;-webkit-mask:radial-gradient(transparent 54%,#000 55%);mask:radial-gradient(transparent 54%,#000 55%);filter:drop-shadow(0 0 6px #8b5cf6)}
+.leg{flex:1;min-width:0;font-size:13px;text-align:left}.leg div{display:flex;gap:6px}.leg span:nth-child(2){flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.panel h3{margin:0 0 8px;font-size:16px}.panel .line{padding:5px 0}
+.six{display:flex;align-items:flex-end;gap:16px;height:130px}.six div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px;color:#b4a6d9}
+.six i{width:60%;border-radius:6px 6px 2px 2px;border:1px solid #67e8f9;background:linear-gradient(#22b8cf,#6d28d9)}
+.ico{width:36px;height:36px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;flex:none}
+</style>
+<script>
+const BICON={"Transport":"⛽","Épargne et placement":"🏦","Achat et shopping":"🛍️","Achats et shopping":"🛍️","Alimentation et restaurant":"🛒","Assurance et prévoyance":"🛡️","Enfants":"🧒","Loisirs et vacances":"🎵","Logement et charges":"🏠","Travail et études":"📚","Impôts, taxes et frais":"🧾","Animaux":"🐾"};
+const grp=c=>c.split(" › ")[0];
+function addLim(key){const names=[...new Set(S.cats.filter(c=>!c.startsWith("Revenu")).flatMap(c=>[grp(c),c]))];form("Seuil mensuel",{c:key||names[0],v:S.lim[key]||0},[["c","Catégorie","sel",names.map(c=>[c,c])],["v","Maximum par mois (0 = retirer)","number"]],o=>{if(o.v)S.lim[o.c]=o.v;else delete S.lim[o.c]})}
+const prevMoney=V.money;
+V.money=()=>{const old=prevMoney(),tools=old.includes("<h2>Outils</h2>")?old.slice(old.indexOf("<h2>Outils</h2>")):"";
+ const tx=S.tx.filter(t=>t.d.startsWith(month)),dep=tx.filter(t=>!isInc(t)),out=dep.reduce((s,t)=>s+t.a,0),inc=tx.filter(isInc).reduce((s,t)=>s+t.a,0),g={};dep.forEach(t=>g[grp(t.c)]=(g[grp(t.c)]||0)+t.a);
+ let top=Object.entries(g).sort((a,b)=>b[1]-a[1]);if(top.length>5)top=[...top.slice(0,4),["Autres",top.slice(4).reduce((s,x)=>s+x[1],0)]];
+ const C=["#38bdf8","#8b5cf6","#fbbf24","#fb7159","#94a3b8"];let acc=0;const pie=out?top.map(([,v],i)=>`${C[i]} ${acc/out*100}% ${(acc+=v)/out*100-1}%,#0000 0 ${acc/out*100}%`).join(","):"#3b2a66 0 100%";
+ const name=new Date(month+"-15").toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+ const lims=Object.entries(S.lim).filter(x=>x[1]).map(([k,l])=>{const v=dep.filter(t=>t.c===k||grp(t.c)===k).reduce((s,t)=>s+t.a,0),p=Math.round(v/l*100),hot=p>=80;return `<div class="line" data-k="${e(k)}" onclick="addLim(this.dataset.k)"><div class="row sp"><span>${hot?"⚠️":BICON[grp(k)]||"📁"} ${e(k)} : ${eur(v)} <small>/ ${eur(l)}</small></span><b style="color:${hot?"#fb7185":"#a5b4fc"}">${p}%</b></div>${bar(v,l,hot?"linear-gradient(90deg,#ef4444,#fb7185)":"")}</div>`}).join("");
+ const goals=S.goals.map(x=>`<div class="line" onclick="editGoal('${x.id}')">${x.type==="Dette"?"💳":x.type==="Projet"?"🏠":"🎯"} ${e(x.n)} : ${eur(x.done)} <small>/ ${eur(x.target)}</small>${bar(x.done,x.target,x.type==="Dette"?"#fb7185":x.type==="Projet"?"":"#fcd34d")}</div>`).join("");
+ const six=[5,4,3,2,1,0].map(i=>{const d=new Date(+month.slice(0,4),+month.slice(5)-1-i,15),k=iso(d).slice(0,7);return [d.toLocaleDateString("fr-FR",{month:"short"}),S.tx.filter(t=>t.d.startsWith(k)&&!isInc(t)).reduce((s,t)=>s+t.a,0)]}),mx=Math.max(1,...six.map(x=>x[1]));
+ const last=[...tx].sort((a,b)=>b.d.localeCompare(a.d));
+ return `<div class="top">Obsidienne · Budget & Finances</div><div class="month">${name[0].toUpperCase()+name.slice(1)} ▾<input type="month" value="${month}" onchange="month=this.value||month;draw()"></div>
+ <div class="sys sum"><div class="cap">RÉSUMÉ DU MOIS</div><div class="rest">Reste disponible : <b>${inc-out>0?"+":""}${eur(inc-out)}</b></div><small>Revenus : ${eur(inc)} · Dépenses : ${eur(out)}</small>
+ <div class="row" style="margin:12px 0"><div class="donut" style="background:conic-gradient(${pie})"></div><div class="leg">${top.map(([n,v],i)=>`<div><span style="color:${C[i]}">●</span><span>${e(n)}</span><b>${Math.round(v/out*100)}%</b></div>`).join("")||"Aucune dépense ce mois."}</div></div><button class="main" style="width:100%" onclick="editTx()">＋ Ajouter une transaction</button></div>
+ <div class="item panel"><h3>Seuils et limites</h3>${lims}<button onclick="addLim()">Ajouter un seuil</button></div>
+ <div class="item panel"><h3>Objectifs et épargne</h3>${goals}<button onclick="editGoal()">Nouvel objectif</button></div>
+ <div class="item panel"><h3>Dépenses sur 6 mois</h3><div class="six">${six.map(([l,v])=>`<div><i style="height:${v/mx*80}%"></i>${l}</div>`).join("")}</div></div>
+ <div class="item panel"><h3>Dernières transactions</h3>${last.map(t=>`<div class="line row" onclick="editTx('${t.id}')"><span class="ico">${isInc(t)?"💵":BICON[grp(t.c)]||"📁"}</span><div class="grow"><b>${e(t.who)}</b><br><small>${e(t.c)} · ${t.d.slice(8)}/${t.d.slice(5,7)}</small></div><b style="color:${isInc(t)?"#4ade80":"inherit"}">${isInc(t)?"+":"−"}${eur(t.a)}</b></div>`).join("")||'<p class="m">Aucune transaction ce mois.</p>'}</div>${tools}`};
+draw();
+</script>
+<style>.say{white-space:pre-line}.ans{min-height:40px}</style>
+<script>
+const AI={};S.persona??="motivateur";S.reports??={};S.sent??={};
+const PERSONA={motivateur:["⚡ Motivateur","Tu es un motivateur énergique et positif.","Allez, chasseur !","Tu avances, garde le rythme."],
+cash:["🔥 Coach cash","Tu es un coach impitoyable et très direct, sans insulte ni humiliation.","Pas d'excuses.","Les chiffres ne mentent pas. Corrige ça."],
+empathique:["🤝 Coach empathique","Tu es un coach doux et compréhensif qui propose de petits pas.","On regarde ça tranquillement.","Une petite victoire suffit pour repartir."],
+sport:["🏋️ Coach sportif","Tu es un coach sportif qui parle en entraînements et en séries.","Échauffement terminé.","Une répétition de plus qu'hier."],
+neutre:["⚪ Neutre","Tu es un assistant factuel et concis.","Voici les données.","Fin du rapport."]};
+/* Analyse fiable, calculée sans IA */
+AI.facts=n=>{const days=Array.from({length:n},(_,i)=>plus(today(),-i)),m={};let ok=0,all=0;
+ S.habits.filter(h=>h.per==="j"&&!h.arch).forEach(h=>days.forEach(d=>{if(d<h.born||!h.days.includes((day(d).getDay()+6)%7)||(h.end&&d>h.end))return;const c=Math.min(count(h,d),h.f);if(d===today()&&!c)return;ok+=c;all+=h.f;const x=m[h.id]??={h,c:0,t:0};x.c+=c;x.t+=h.f}));
+ const l=Object.values(m).sort((a,b)=>a.c/a.t-b.c/b.t||b.h.pr-a.h.pr),tx=S.tx.filter(t=>t.d>=days[n-1]&&t.d<=today()),sum=a=>a.reduce((s,t)=>s+t.a,0),g={};tx.filter(t=>!isInc(t)).forEach(t=>g[grp(t.c)]=(g[grp(t.c)]||0)+t.a);
+ return {rate:all?Math.round(ok/all*100):null,miss:l.filter(x=>x.c<x.t).slice(0,3),best:l.filter(x=>x.c/x.t>=.8).slice(-2),inc:sum(tx.filter(isInc)),out:sum(tx.filter(t=>!isInc(t))),top:Object.entries(g).sort((a,b)=>b[1]-a[1])[0]}};
+AI.money=()=>{const m=today().slice(0,7),tx=S.tx.filter(t=>t.d.startsWith(m)),inc=tx.filter(isInc).reduce((s,t)=>s+t.a,0),out=tx.filter(t=>!isInc(t)).reduce((s,t)=>s+t.a,0),r=inc-out,r_=[];
+ Object.entries(S.lim).forEach(([k,l])=>{const v=tx.filter(t=>!isInc(t)&&(t.c===k||grp(t.c)===k)).reduce((s,t)=>s+t.a,0);if(l&&v>=l*.8)r_.push(`Freine sur ${k} : ${eur(v)} sur ${eur(l)}.`)});
+ if(!tx.length)return "Ajoute tes revenus et dépenses du mois pour que je puisse arbitrer.";
+ if(r<0)r_.push(`Tu dépasses tes revenus de ${eur(-r)}. Reporte les achats non essentiels.`);
+ else if(r>0){const debt=S.goals.some(g=>g.type==="Dette"&&g.done<g.target),goal=S.goals.some(g=>g.type!=="Dette"&&g.done<g.target);r_.push(debt?`Proposition sur les ${eur(r)} restants : ${eur(r*.5)} dettes, ${eur(r*.3)} épargne, ${eur(r*.2)} libre.`:`Proposition sur les ${eur(r)} restants : ${eur(r*(goal?.6:.5))} épargne ou projets, le reste libre.`)}
+ return r_.join("\n")};
+AI.report=n=>{const f=AI.facts(n),P=PERSONA[S.persona];return [P[2],f.rate===null?"Pas encore assez de données sur tes habitudes.":`Habitudes quotidiennes : ${f.rate} % réussies.`,
+ f.best.length&&"Points forts : "+f.best.map(x=>x.h.n).join(", ")+".",f.miss.length&&"À travailler : "+f.miss.map(x=>`${x.h.n} (${x.c}/${x.t})`).join(", ")+".",
+ f.miss[0]&&`Solution : fixe une heure à « ${f.miss[0].h.n} » et commence par 2 minutes.`,(f.inc||f.out)&&`Argent : ${eur(f.inc)} reçus, ${eur(f.out)} dépensés${f.top?", surtout en "+f.top[0]:""}.`,AI.money(),P[3]].filter(Boolean).join("\n")};
+AI.auto=()=>{const y=plus(today(),-1),d=day(today()),keys=[["Jour "+y,1],["Semaine du "+plus(today(),-((d.getDay()+6)%7)),7],["Mois "+today().slice(0,7),30],["Année "+today().slice(0,4),365]];keys.forEach(([k,n])=>{if(!S.reports[k]&&S.habits.some(h=>h.born<today()))S.reports[k]={d:today(),t:AI.report(n)}});
+ Object.keys(S.reports).sort((a,b)=>S.reports[b].d.localeCompare(S.reports[a].d)).slice(40).forEach(k=>delete S.reports[k]);save()};
+/* IA locale facultative */
+let engine=null,busy=false;
+AI.load=async()=>{if(engine||busy)return;const st=m=>{const el=$("#st");if(el)el.textContent=m};if(!navigator.gpu)return st("Cet appareil ne propose pas WebGPU (il faut iOS 26 ou plus). L'analyse classique reste disponible.");
+ if(!confirm("Télécharger le modèle (plusieurs centaines de Mo) ? Fais-le en Wi-Fi."))return;busy=true;try{const w=await import("https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.84/+esm");engine=await w.CreateMLCEngine("Qwen2.5-0.5B-Instruct-q4f16_1-MLC",{initProgressCallback:p=>st("Chargement : "+Math.round(p.progress*100)+" %")});st("IA prête.")}catch(x){st("Échec du chargement : mémoire insuffisante ou connexion. L'analyse classique reste disponible.")}busy=false};
+AI.ask=async()=>{const q=$("#q").value.trim(),out=$("#ans");if(!q)return;const facts=AI.report(7);if(!engine){out.textContent=facts;return}if(busy)return;busy=true;out.textContent="…";
+ try{const r=await engine.chat.completions.create({messages:[{role:"system",content:PERSONA[S.persona][1]+" Tu t'appelles Système. Réponds en français, en 5 phrases maximum. N'invente aucun chiffre. Données :\n"+facts},{role:"user",content:q}],max_tokens:250,temperature:.6,stream:true});let t="";for await(const c of r){t+=c.choices[0]?.delta?.content||"";out.textContent=t}}catch(x){out.textContent=facts}busy=false};
+/* Notifications du navigateur */
+AI.notify=async(title,body)=>{if(!("Notification" in window)||Notification.permission!=="granted")return;try{const r=await navigator.serviceWorker?.getRegistration();r?await r.showNotification(title,{body,tag:title}):new Notification(title,{body})}catch(x){}};
+AI.allow=async()=>{if(!("Notification" in window))return alert("Ajoute d'abord l'appli à l'écran d'accueil, puis réessaie.");const p=await Notification.requestPermission();if(p==="granted")AI.notify("Système","Notifications activées.");draw()};
+AI.check=()=>{if(!("Notification" in window)||Notification.permission!=="granted")return;const d=today(),now=new Date().toTimeString().slice(0,5),once=(k,a,b)=>{if(S.sent[k]!==d){S.sent[k]=d;save();AI.notify(a,b)}};
+ sorted(d).filter(h=>h.t&&h.t<=now&&count(h,d)<h.f&&day(d+"").getTime()).forEach(h=>{const late=(+now.slice(0,2)*60+ +now.slice(3))-(+h.t.slice(0,2)*60+ +h.t.slice(3));if(late<15)once(h.id,"Quête : "+h.n,"C'est l'heure.")});
+ if(now>="21:00")once("soir","Système","Fais ton bilan du soir.")};
+setInterval(AI.check,30000);
+V.ai=()=>{const perm="Notification" in window?Notification.permission:"indisponible",r=Object.entries(S.reports).sort((a,b)=>b[1].d.localeCompare(a[1].d)).slice(0,8);
+ return `<h1>IA Système</h1><div class="row wrap">${Object.entries(PERSONA).map(([k,p])=>`<button class="${S.persona===k?"on":""}" onclick="S.persona='${k}';save();draw()">${p[0]}</button>`).join("")}</div>
+ <div class="sys say">${e(AI.report(7))}</div><div class="item"><textarea id="q" placeholder="Pose ta question au Système"></textarea><button class="main" onclick="AI.ask()">Demander</button><div id="ans" class="say ans"></div></div>
+ <div class="item"><b>IA locale (facultative)</b><br><small id="st">${engine?"IA prête.":"Sans elle, les réponses sont calculées à partir de tes données."}</small><br><button onclick="AI.load()">Charger l'IA</button></div>
+ <div class="item"><b>Notifications</b> <small>${perm==="granted"?"activées":perm==="denied"?"refusées dans les réglages":"à activer"}</small><br><button onclick="AI.allow()">Activer</button> <button onclick="ics()">Alarmes via Calendrier</button><br><small>Elles partent seulement quand l'appli est ouverte.</small></div>
+ <h2>Bilans automatiques</h2>${r.map(([k,v])=>`<details class="item"><summary>${k}</summary><div class="say">${e(v.t)}</div></details>`).join("")||'<p class="m">Le premier arrivera demain.</p>'}`};
+const hub6=V.hub;V.hub=()=>hub6().replace('<div class="grid">',`<div class="grid"><button class="main" onclick="push(['ai'])">🧠 IA Système</button>`);
+const home6=V.home;V.home=()=>{const f=AI.facts(7),m=f.miss[0];return home6().replace(/<div class="item">⚡ [\s\S]*?<\/div>/,`<div class="item" onclick="push(['ai'])"><small>[ DIRECTIVE DU SYSTÈME ]</small><br>${e(PERSONA[S.persona][2])} ${m?"Priorité : "+e(m.h.n)+".":"Commence par ta quête la plus importante."}</div>`)};
+AI.auto();AI.check();draw();
+</script>
+<script>
+/* === Phase 1 : progression et RPG (ajout, rien n'est remplacé dans les données) === */
+(()=>{
+const NAMES=["E","D","C","B","A","S","National"],SEUILS=[30,100,220,380,600,900];
+const STATS=["Force","Agilité","Intelligence","Perception","Vitalité","Foi"];
+const init=()=>S.r=Object.assign({pts:{},max:0,rank:null,title:"",prestige:0,sleep:{},times:[],sys:"",seen:null,fix:""},S.r);
+const level=()=>Math.floor(S.xp/100)+1,rankI=()=>SEUILS.filter(n=>level()>=n).length;
+const stat=h=>{const p=path(h.p);return /Mobilité|Étirements/.test(p)?"Agilité":/Sport/.test(p)?"Force":/Religion/.test(p)?"Foi":/Études|Compétences/.test(p)?"Intelligence":/Nutrition|Hygiène|Récupération/.test(p)?"Vitalité":"Perception"};
+const days=h=>Object.entries(S.log[h.id]||{}).filter(([,v])=>v>0).map(([k])=>k);
+const total=s=>S.habits.filter(h=>stat(h)===s).reduce((a,h)=>a+days(h).length,0);
+const master=h=>Math.min(10,1+Math.floor(days(h).length/7));
+const chain=ok=>{let n=0,d=new Date();if(!ok(iso(d)))d.setDate(d.getDate()-1);while(n<400&&ok(iso(d))){n++;d.setDate(d.getDate()-1)}return n};
+const habitChain=re=>Math.max(0,...S.habits.filter(h=>re.test(h.n)).map(h=>chain(k=>((S.log[h.id]||{})[k]||0)>=h.f)));
+const titles=()=>[["Celui qui ne manque pas Fajr",habitChain(/^Fajr/),30],["Gardien du Coran",habitChain(/page/i),30],["Source vive",chain(k=>(S.water[k]||0)>=S.waterGoal),30],["Maître du budget",S.tx.length,50],["Infatigable",streak(),30]];
+const klass=()=>{const m=today().slice(0,7),c={Guerrier:0,"Érudit":0,"Ascète":0,Marchand:0};S.habits.forEach(h=>{const p=path(h.p),k=/Sport/.test(p)?"Guerrier":/Études|Compétences/.test(p)?"Érudit":/Religion/.test(p)?"Ascète":/Business|Financ/.test(p)?"Marchand":null;if(k)c[k]+=days(h).filter(d=>d.startsWith(m)).length});const [k,v]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return v?k:"Novice"};
+const mana=()=>Math.round(Math.min(1,(S.water[today()]||0)/(S.waterGoal||2000))*40+Math.min(8,S.r.sleep[today()]||0)/8*60);
+const free=()=>Math.max(0,S.r.max-Object.values(S.r.pts).reduce((a,b)=>a+b,0));
+
+function overlay(t,txt){document.querySelector("#rov")?.remove();const d=document.createElement("div");d.id="rov";d.innerHTML=`<div class="sys"><small>[ SYSTÈME ]</small><div class="big">${t}</div><p>${txt}</p><button class="main">Continuer</button></div>`;d.querySelector("button").onclick=()=>d.remove();document.body.append(d)}
+
+function check(){init();const r=S.r,s=r.seen;
+ if(s&&s.day<today()&&s.hp<100&&S.hp===100&&S.gold<s.gold)r.fix=today();
+ r.max=Math.max(r.max,level()-1);
+ const i=rankI();if(r.rank!==null&&i>r.rank)overlay("Rang "+NAMES[i],"Éveil : tu passes au rang supérieur.");r.rank=i;
+ r.seen={day:today(),hp:S.hp,gold:S.gold};
+ if(r.fix===today()){const n=S.habits.filter(h=>h.perm&&((S.log[h.id]||{})[today()]||0)>0).length;if(n>=3){r.fix="";S.gold+=50;toast("Rattrapage réussi : +50 pièces")}}
+ save()}
+
+const oldAct=act;act=(id,n)=>{init();const h=S.habits.find(x=>x.id===id),x0=S.xp,c0=S.gold;oldAct(id,n);
+ if(n>0&&(S.xp!==x0||S.gold!==c0)){const now=Date.now();S.r.times=S.r.times.filter(t=>now-t<36e5).concat(now);
+  const base=S.xp-x0,gold=S.gold-c0;let x=Math.round((h.min||0)/10)+(h.df-1)*2,c=Math.round(gold*Math.min(25,S.r.pts[stat(h)]||0)/100);
+  const combo=S.r.times.length>=3;if(combo){x+=Math.round((base+x)*.5);c+=Math.round(gold*.5)}
+  S.xp+=x;S.gold+=c;const g=(S.gains[id+today()]||[]).at(-1);if(g){g[0]+=x;g[1]+=c}
+  if(x||c)toast(`+${base+x} XP, +${gold+c} pièces${combo?" · COMBO ×1,5":""}`)}
+ else if(n<0)S.r.times.pop();
+ check();draw()};
+
+window.R={
+ point:s=>{if(free()&&(S.r.pts[s]||0)<25){S.r.pts[s]=(S.r.pts[s]||0)+1;save();draw()}},
+ title:t=>{S.r.title=t;save();draw()},
+ sleep:()=>{const v=parseFloat((prompt("Heures de sommeil cette nuit ?")||"").replace(",","."));if(v>=0&&v<=24){S.r.sleep[today()]=v;save();draw()}},
+ harder:id=>{const h=S.habits.find(x=>x.id===id);if(!confirm("Créer une variante plus dure de "+h.n+" ?"))return;const {id:_,born,...o}=h;upsert(S.habits,null,{...o,n:h.n+" +",min:Math.round(h.min*1.5),df:Math.min(4,h.df+1),perm:false,pv:false,notif:false,end:""});save();draw()},
+ prestige:()=>{if(level()<50||!confirm("Remettre le niveau à 1 contre un badge et 500 pièces ?"))return;S.xp=0;S.gold+=500;S.r.prestige++;S.r.rank=0;save();draw()}};
+
+V.rpg=()=>{init();const shadows=S.habits.filter(h=>days(h).length>=66),tree=S.habits.filter(h=>h.min>0&&master(h)>=5&&!h.n.endsWith(" +"));
+ return `<h1>Chasseur</h1><div class="sys"><div class="big">Rang ${NAMES[rankI()]}</div>${klass()} · niveau ${level()}${S.r.prestige?" · Prestige "+S.r.prestige+" 🎖️":""}<br>${e(S.r.title)}
+ <br>PV ${S.hp}/100${bar(S.hp,100,"var(--r)")}Mana ${mana()}/100${bar(mana(),100)}<button onclick="R.sleep()">Noter mon sommeil</button></div>
+ <h2>Statistiques (${free()} points)</h2>${STATS.map(s=>`<div class="item row sp"><span class="grow"><b>${s}</b> ${total(s)+(S.r.pts[s]||0)}<br><small>+${S.r.pts[s]||0} % d'or</small></span>${free()?`<button onclick="R.point('${s}')">+1</button>`:""}</div>`).join("")}
+ <h2>Titres</h2>${titles().map(([t,v,m])=>`<div class="item row sp"><span>${t}<br><small>${Math.min(v,m)}/${m}</small></span>${v>=m||S.r.title===t?`<button onclick="R.title('${t}')">Porter</button>`:"🔒"}</div>`).join("")}
+ <h2>Armée des ombres (${shadows.length})</h2><div class="row wrap">${shadows.map(h=>`<div class="item">👤 ${e(h.n)}</div>`).join("")||'<p class="m">Tiens une habitude 66 jours.</p>'}</div>
+ <h2>Arbre de compétences</h2>${tree.map(h=>`<div class="item row sp"><span class="grow">${e(path(h.p))}<br><b>${e(h.n)}</b></span><button onclick="R.harder('${h.id}')">Plus dur</button></div>`).join("")||'<p class="m">Atteins la maîtrise 5 sur une habitude.</p>'}
+ ${level()>=50?'<button class="del" onclick="R.prestige()">Prestige</button>':""}`};
+
+const home=V.home;V.home=()=>{init();return `<div class="item" onclick="push(['rpg'])"><b>⚔️ Rang ${NAMES[rankI()]} · ${klass()}</b> ${e(S.r.title)}<br><small>PV ${S.hp} · Mana ${mana()} · ${free()} points à répartir ›</small>${S.r.fix===today()?"<br>⚠️ Zone de pénalité : valide 3 quêtes du socle.":""}</div>`+home()};
+
+const oldDraw=draw;draw=()=>{oldDraw();document.querySelectorAll('#app button.check[onclick^="act"]').forEach(b=>{const h=S.habits.find(x=>x.id===b.getAttribute("onclick").split("'")[1]),t=b.nextElementSibling?.querySelector("b");if(h&&t)t.insertAdjacentHTML("afterend",` <small>M${master(h)}</small>`)})};
+
+document.head.insertAdjacentHTML("beforeend","<style>#rov{position:fixed;inset:0;z-index:99;background:#000c;display:grid;place-items:center;padding:24px;text-align:center}#rov .sys{width:100%;animation:rv .5s ease-out}@keyframes rv{from{transform:scale(.6);opacity:0}}@media(prefers-reduced-motion:reduce){#rov .sys{animation:none}}</style>");
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){check();draw()}});
+check();
+if(S.r.sys!==today()){S.r.sys=today();save();if(!document.querySelector("#rov"))overlay("Quête quotidienne reçue",only(sorted(today())).length+" quêtes t'attendent.")}
+draw();
+})();
+</script>
+<script>
+/* === Phase 2 : quêtes, boss, événements === */
+(()=>{
+const init=()=>S.ev=Object.assign({claim:{},month:null,dungeon:0,raid:{d:"",c:[]},chain:null,rep:"",journal:[]},S.ev);
+const week=()=>{const x=day(today());x.setDate(x.getDate()-(x.getDay()+6)%7);return Array.from({length:7},(_,i)=>{const d=new Date(x);d.setDate(x.getDate()+i);return iso(d)})};
+const val=(h,k)=>(S.log[h.id]||{})[k]||0,doneOn=k=>S.habits.reduce((s,h)=>s+val(h,k),0),totalDone=()=>S.habits.reduce((s,h)=>s+Object.values(S.log[h.id]||{}).reduce((a,b)=>a+b,0),0);
+const weekBoss=()=>{const w=week(),hp=Math.max(1,S.habits.reduce((s,h)=>s+(h.per==="j"?h.f*h.days.length:h.per==="s"?h.f:0),0));return{hp,left:Math.max(0,hp-w.reduce((s,k)=>s+doneOn(k),0))}};
+const hij=()=>{try{const p=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura",{day:"numeric",month:"numeric"}).formatToParts(new Date()),g=t=>+p.find(x=>x.type===t).value;return{d:g("day"),m:g("month")}}catch(x){return{d:0,m:0}}};
+const events=()=>{const h=hij(),l=[];if(h.m===9)l.push(["🌙 Ramadan (XP des quêtes doublée)",["Jeûne","Tarawih","Lecture du Coran renforcée"]]);if(h.m===12&&h.d<=10)l.push(["🕋 Dix premiers jours de Dhul-Hijja",["Jeûne","Dhikr","Sadaqa"]]);if(new Date().getDay()===5)l.push(["🕌 Vendredi béni",["Sourate Al-Kahf","Salawat","Ghusl"]]);return l};
+const PORTAL=["Faire 20 pompes","Appeler un proche","Ranger un tiroir","Marcher 15 minutes","Lire 10 pages","Aider quelqu'un à la maison","Boire un grand verre d'eau"];
+const portal=()=>PORTAL[Math.floor(day(today())/864e5)%PORTAL.length];
+const root=h=>path(h.p).split(" › ")[0];
+const got=k=>S.ev.claim[k];
+function reward(k,c,x,msg){init();if(got(k))return;S.ev.claim[k]=today();gain(x,c);S.ev.journal.push([today(),msg]);save();draw();toast(msg+" : +"+c+" pièces")}
+function chest(k,name){init();if(got(k))return;const r=Math.random(),[q,c,col]=r<.05?["Légendaire",300,"#ffcc66"]:r<.2?["Épique",150,"#8b6cff"]:r<.5?["Rare",80,"#5ee6ff"]:["Commun",40,"#9a93c4"];reward(k,c,c,`${name} vaincu, coffre ${q}`);const t=$("#toast");if(t)t.style.borderColor=col}
+const urgent=()=>{const old=iso(new Date(Date.now()-7*864e5)),m={};S.habits.forEach(h=>{if(h.born>old)return;const k=root(h);m[k]=m[k]||Object.keys(S.log[h.id]||{}).some(d=>d>old)});return Object.keys(m).filter(k=>!m[k])};
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return iso(d)};
+const missed=()=>S.habits.filter(h=>h.perm&&h.per==="j"&&h.born<=yesterday()&&due(h,yesterday())&&h.days.includes((day(yesterday()).getDay()+6)%7)&&val(h,yesterday())<h.f);
+
+window.Q={
+ win:(k,c,msg)=>{if(confirm("Tu l'as vraiment fait ?"))reward(k,c,c,msg)},
+ chest,
+ month:()=>{const n=(prompt("Objectif du boss du mois (examen, budget…) ?")||"").trim(),hp=+prompt("En combien d'étapes ?","5");if(n&&hp>0){S.ev.month={m:today().slice(0,7),n,hp:Math.round(hp),hit:0};save();draw()}},
+ hit:()=>{const b=S.ev.month;if(b.hit<b.hp&&confirm("Étape réellement accomplie ?")){b.hit++;save();draw()}},
+ dungeon:()=>{S.ev.dungeon={t:Date.now(),n:totalDone()};save();draw()},
+ raid:c=>{const r=S.ev.raid;if(r.d!==today())Object.assign(r,{d:today(),c:[]});r.c=r.c.includes(c)?r.c.filter(x=>x!==c):r.c.concat(c).slice(-3);save();draw()},
+ chain:()=>{S.ev.chain={step:0,n:totalDone()};save();draw()},
+ next:()=>{const c=S.ev.chain;if(totalDone()-c.n<5)return;gain(30,30);c.step++;c.n=totalDone();save();draw();toast("Chapitre suivant")},
+ repent:()=>{const w=week()[0];if(S.ev.rep===w)return toast("Une repentance par semaine");const need=S.habits.filter(h=>h.perm&&h.per==="j"&&due(h,today()));if(!need.every(h=>val(h,today())>=h.f))return toast("Termine d'abord tout le socle d'aujourd'hui");missed().forEach(h=>(S.log[h.id]=S.log[h.id]||{})[yesterday()]=h.f);S.ev.rep=w;S.ev.journal.push([today(),"Jour réparé par la repentance"]);save();draw();toast("Série réparée")}};
+
+const btn=(k,label,c,msg)=>got(k)?`<p>✅ ${label}</p>`:`<div class="item row sp"><span class="grow">${label}</span><button onclick="Q.win('${k}',${c},'${msg}')">+${c}</button></div>`;
+V.events=()=>{init();const d=today(),wk=week()[0],b=weekBoss(),mb=S.ev.month?.m===d.slice(0,7)?S.ev.month:null,dg=S.ev.dungeon,left=dg?Math.ceil((dg.t+18e5-Date.now())/6e4):0,n=dg?totalDone()-dg.n:0,c=S.ev.chain,roots=[...new Set(S.habits.map(root))].filter(Boolean),raid=S.ev.raid.d===d?S.ev.raid.c:[],prayers=["Fajr","Dhuhr","Asr","Maghrib","Isha"].every(p=>S.habits.some(h=>h.n===p&&val(h,d))),story=["Une faille s'ouvre dans la ville.","Tu suis les traces jusqu'à la tour.","Le gardien de l'ombre t'attend.","Chaîne terminée. La ville est sauve."];
+ const month=Object.keys(S.habits.reduce((s,h)=>(Object.keys(S.log[h.id]||{}).forEach(k=>k.startsWith(d.slice(0,7))&&(s[k]=1)),s),{}));
+ return `<h1>Événements</h1>${urgent().map(u=>`<div class="item">🚨 Quête d'urgence : ${e(u)} négligée depuis 7 jours</div>`).join("")}
+ ${events().map(([t,l])=>`<h2>${t}</h2>${l.map((q,i)=>btn(d+t.slice(0,4)+i,q,20,q)).join("")}`).join("")}
+ <h2>Boss de la semaine</h2><div class="sys">👹 PV ${b.left}/${b.hp}${bar(b.left,b.hp,"var(--r)")}${!b.left&&!got("wb"+wk)?`<button class="main" onclick="Q.chest('wb${wk}','Boss hebdo')">Ouvrir le coffre</button>`:""}</div>
+ <h2>Boss du mois</h2><div class="sys">${mb?`🐉 ${e(mb.n)}${bar(mb.hp-mb.hit,mb.hp,"var(--r)")}${mb.hit<mb.hp?'<button onclick="Q.hit()">Frapper</button>':got("mb"+mb.m)?"Vaincu ✅":`<button class="main" onclick="Q.chest('mb${mb.m}','Boss du mois')">Ouvrir le coffre</button>`}`:'<button onclick="Q.month()">Choisir mon objectif</button>'}</div>
+ <h2>Donjon : 5 quêtes en 30 min</h2><div class="item">${dg&&left>0?`${Math.min(n,5)}/5 · ${left} min ${n>=5?`<button onclick="Q.win('dg${dg.t}',60,'Donjon terminé')">Butin</button>`:""}`:'<button onclick="Q.dungeon()">Entrer</button>'}</div>
+ <h2>Portail du jour</h2>${btn("p"+d,portal(),30,"Portail refermé")}
+ ${prayers&&(S.water[d]||0)>=S.waterGoal?`<h2>Quête cachée découverte !</h2>${btn("h"+d,"5 prières et objectif d\u2019eau",100,"Quête cachée")}`:""}
+ <h2>Chaîne narrative</h2><div class="item">${c?`${story[c.step]}${c.step<3?`<br><small>${Math.min(5,totalDone()-c.n)}/5 quêtes</small> <button onclick="Q.next()">Continuer</button>`:""}`:'<button onclick="Q.chain()">Commencer</button>'}</div>
+ <h2>Mode raid (3 max)</h2><div class="row wrap">${roots.map((r,i)=>`<button class="${raid.includes(r)?"on":""}" data-r="${e(r)}" onclick="Q.raid(this.dataset.r)">${e(r)}</button>`).join("")}</div>
+ ${missed().length?`<h2>Repentance</h2><button onclick="Q.repent()">Réparer hier (${missed().length} quêtes)</button>`:""}
+ <h2>Journal du mois</h2><div class="item">${month.length} jours actifs, ${month.reduce((s,k)=>s+doneOn(k),0)} quêtes.${S.ev.journal.filter(j=>j[0].startsWith(d.slice(0,7))).reverse().map(j=>`<br><small>${j[0].slice(8)} : ${e(j[1])}</small>`).join("")}</div>`};
+
+const oldAct=act;act=(id,n)=>{const x=S.xp;oldAct(id,n);if(n>0&&hij().m===9&&S.xp>x){const extra=S.xp-x;S.xp+=extra;const g=(S.gains[id+today()]||[]).at(-1);if(g)g[0]+=extra;save();draw()}};
+const home=V.home;V.home=()=>{init();const b=weekBoss();return `<div class="item" onclick="push(['events'])"><b>👹 Événements et boss ›</b><br><small>Boss : ${b.left}/${b.hp} PV · Portail : ${e(portal())}</small></div>`+home()};
+const oldDraw=draw;draw=()=>{oldDraw();init();if(S.ev.raid.d===today()&&S.ev.raid.c.length)document.querySelectorAll('#app button.check[onclick^="act"]').forEach(x=>{const h=S.habits.find(y=>y.id===x.getAttribute("onclick").split("'")[1]);if(h&&!S.ev.raid.c.includes(root(h)))x.parentElement.style.opacity=.3})};
+init();draw();
+})();
+</script>
+<script>
+/* === Phases 3 et 15 : armurerie et boutique === */
+(()=>{
+const init=()=>S.sh=Object.assign({own:[],eq:{},hist:[],stock:{},cap:3,lock:{},shield:""},S.sh);
+const RN=["E","D","C","B","A","S","National"],rk=()=>[30,100,220,380,600,900].filter(n=>Math.floor(S.xp/100)+1>=n).length;
+/* rareté : nom, prix, rang minimum, % bonus, couleur, stock par semaine */
+const RAR=[["Commun",100,0,0,"#9a93c4",9],["Rare",300,1,0,"#5ee6ff",3],["Épique",800,2,4,"#8b6cff",2],["Légendaire",2000,4,7,"#ffcc66",1],["Mythique",5000,5,10,"#ff5d7a",1]];
+const SLOTS={arme:["⚔️ Armes","x",["Épée d'entraînement","Dagues jumelles","Lance d'améthyste","Arc de l'aube","Bâton d'obsidienne"]],armure:["🛡️ Armures","g",["Tunique","Cuirasse de cuir","Armure de cristal","Armure du Gardien","Armure d'Obsidienne"]],casque:["🪖 Casques","x",["Capuche","Casque de fer","Heaume de cristal","Heaume du Gardien","Couronne d'Obsidienne"]],cape:["🧣 Capes","g",["Cape de toile","Cape du voyageur","Cape de brume","Cape du Gardien","Cape d'Obsidienne"]],bijou:["💍 Accessoires","g",["Bracelet","Anneau d'argent","Amulette de mana","Sceau du Gardien","Cœur d'Obsidienne"]]};
+const ALL=Object.entries(SLOTS).flatMap(([s,[,type,names]])=>names.map((n,i)=>({id:s+i,s,n,r:i,type})));
+const MAGIC={gel:["🧊 Potion de gel","Répare le socle manqué d'hier",250,1],scroll:["📜 Parchemin double XP","XP doublée pendant 3 h",400,2],rest:["🌿 Élixir de repos","Aujourd'hui : socle seulement",150,9]};
+const COS={violet:["Aura violette",300,"#8b6cff",0],or:["Cadre doré",800,"#ffcc66",2],rouge:["Cadre écarlate",1500,"#ff5d7a",4]};
+const wk=()=>{const d=day(today());d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
+const deal=()=>ALL[Math.floor(day(wk())/6048e5)%ALL.length];
+const price=i=>Math.round(RAR[i.r][1]*(i.id===deal().id?.7:1));
+const left=(k,max)=>max-(S.sh.stock[wk()+k]||0);
+const bonus=t=>{const q=Object.values(S.sh.eq).map(id=>ALL.find(i=>i.id===id)).filter(Boolean);let b=q.filter(i=>i.type===t).reduce((s,i)=>s+RAR[i.r][3],0);if(q.length===5&&q.every(i=>i.r===q[0].r))b+=5;return Math.min(25,b)};
+const pay=(c,n)=>{if(S.gold<c){toast("Pas assez d'or");return false}if(!confirm(`Acheter ${n} pour ${c} pièces ?`))return false;S.gold-=c;S.sh.hist.push([today(),n,c]);return true};
+const end=()=>{save();draw()};
+
+window.A={
+ buy:id=>{const i=ALL.find(x=>x.id===id),r=RAR[i.r];if(rk()<r[2]||left(id,r[5])<1)return;if(pay(price(i),i.n)){S.sh.own.push(id);S.sh.stock[wk()+id]=1;end()}},
+ equip:id=>{const s=ALL.find(x=>x.id===id).s;if(S.sh.eq[s]===id)delete S.sh.eq[s];else S.sh.eq[s]=id;end()},
+ magic:k=>{const [n,,c,m]=MAGIC[k];if(left(k,m)<1||!pay(c,n))return;S.sh.stock[wk()+k]=(S.sh.stock[wk()+k]||0)+1;S.inv=S.inv||{};S.inv[k]=(S.inv[k]||0)+1;end()},
+ use:k=>{if(!S.inv[k]||!confirm("Utiliser cet objet ?"))return;if(k==="gel"){const d=new Date();d.setDate(d.getDate()-1);const y=iso(d),miss=S.habits.filter(h=>h.perm&&h.per==="j"&&h.born<=y&&h.days.includes((day(y).getDay()+6)%7)&&((S.log[h.id]||{})[y]||0)<h.f);if(!miss.length)return toast("Rien à réparer hier");miss.forEach(h=>(S.log[h.id]=S.log[h.id]||{})[y]=h.f)}if(k==="scroll")S.boost=Date.now()+3*36e5;if(k==="rest")S.lite=today();S.inv[k]--;end()},
+ cos:k=>{const [n,c,,r]=COS[k];if(!S.sh.own.includes(k)){if(rk()<r||!pay(c,n))return;S.sh.own.push(k)}S.sh.cos=S.sh.cos===k?"":k;end()},
+ cap:()=>{const v=parseInt(prompt("Récompenses plaisir maximum par semaine ?",S.sh.cap));if(v>=0){S.sh.cap=v;end()}},
+ lock:id=>{S.sh.lock[id]=((S.sh.lock[id]||0)+1)%7;end()},
+ real:()=>{if(pay(500,"Dépense plaisir de 5 € (à prévoir au budget)"))end()}};
+
+V.armory=()=>{init();const card=i=>{const r=RAR[i.r],own=S.sh.own.includes(i.id),on=S.sh.eq[i.s]===i.id;return `<div class="item row sp" style="border-color:${r[4]}"><span class="grow"><b style="color:${r[4]}">${i.n}</b><br><small>${r[0]}${r[3]?` · +${r[3]} % ${i.type==="x"?"XP":"or"}`:""}${i.id===deal().id?" · Offre du lundi −30 %":""}</small></span>${own?`<button class="${on?"on":""}" onclick="A.equip('${i.id}')">${on?"Retirer":"Équiper"}</button>`:rk()<r[2]?`<small>🔒 Rang ${RN[r[2]]}</small>`:left(i.id,r[5])<1?"<small>Épuisé</small>":`<button onclick="A.buy('${i.id}')">${price(i)} 🪙</button>`}</div>`};
+ return `<h1>Armurerie</h1><div class="sys">🪙 ${S.gold} · Rang ${RN[rk()]}<br>Bonus : +${bonus("x")} % XP, +${bonus("g")} % or (max 25 %)</div>
+ ${Object.entries(SLOTS).map(([s,[t]])=>`<details class="item"><summary>${t}</summary>${ALL.filter(i=>i.s===s).map(card).join("")}</details>`).join("")}
+ <h2>Objets magiques</h2>${Object.entries(MAGIC).map(([k,[n,d,c,m]])=>`<div class="item"><b>${n}</b> ×${S.inv?.[k]||0}<br><small>${d} · stock ${Math.max(0,left(k,m))}</small><br><button onclick="A.magic('${k}')">${c} 🪙</button> <button onclick="A.use('${k}')">Utiliser</button></div>`).join("")}
+ <h2>Cosmétiques</h2>${Object.entries(COS).map(([k,[n,c,col,r]])=>`<div class="item row sp"><span style="color:${col}">${n}</span><button onclick="A.cos('${k}')">${S.sh.cos===k?"Retirer":S.sh.own.includes(k)?"Porter":rk()<r?"🔒 "+RN[r]:c+" 🪙"}</button></div>`).join("")}
+ <h2>Récompenses réelles</h2><button onclick="A.real()">500 🪙 = 5 € autorisés</button> <button onclick="A.cap()">Plafond : ${S.sh.cap}/semaine</button>
+ ${S.rewards.map(r=>`<div class="item row sp"><span>${e(r.n)}</span><button onclick="A.lock('${r.id}')">Rang ${RN[S.sh.lock[r.id]||0]}</button></div>`).join("")}
+ <h2>Historique</h2><div class="item">Total dépensé : ${S.sh.hist.reduce((s,x)=>s+x[2],0)} 🪙${S.sh.hist.slice(-20).reverse().map(x=>`<br><small>${x[0]} · ${e(x[1])} · ${x[2]}</small>`).join("")}</div>`};
+
+const oldBuy=buy;buy=id=>{init();const r=S.rewards.find(x=>x.id===id),n=S.sh.hist.filter(x=>x[3]&&x[0]>=wk()).length;if(rk()<(S.sh.lock[id]||0))return toast("Rang "+RN[S.sh.lock[id]]+" requis");if(n>=S.sh.cap)return toast("Plafond de la semaine atteint");const g=S.gold;oldBuy(id);if(S.gold<g){S.sh.hist.push([today(),r.n,g-S.gold,1]);save()}};
+const oldAct=act;act=(id,n)=>{init();const x=S.xp,c=S.gold;oldAct(id,n);if(n>0&&S.xp>x){const ex=Math.round((S.xp-x)*bonus("x")/100),ec=Math.round(Math.max(0,S.gold-c)*bonus("g")/100);S.xp+=ex;S.gold+=ec;const g=(S.gains[id+today()]||[]).at(-1);if(g){g[0]+=ex;g[1]+=ec}end()}};
+const shop=V.shop;V.shop=()=>`<button class="main" style="width:100%;margin-bottom:10px" onclick="push(['armory'])">⚔️ Armurerie et objets magiques ›</button>`+shop();
+const oldDraw=draw;draw=()=>{oldDraw();init();const col=COS[S.sh.cos]?.[2];document.documentElement.style.setProperty("--c",col||"#5ee6ff")};
+init();draw();
+})();
+</script>
+<script>
+/* === Phase 4 : religion + sauvegarde, import, remise à zéro === */
+(()=>{
+const init=()=>S.rel=Object.assign({pos:null,m:"UOIF",adj:{},qada:{},sour:[],dhikr:0,fast:{}},S.rel);
+const P=["Fajr","Dhuhr","Asr","Maghrib","Isha"],M={UOIF:[12,12],"Ligue islamique mondiale":[18,17],"15°":[15,15]};
+const rad=x=>x*Math.PI/180,deg=x=>x*180/Math.PI,mod=(x,n)=>((x%n)+n)%n;
+function times(dk){const {pos,m,adj}=S.rel,d=day(dk),n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12)/864e5)-10957,g=rad(357.529+.98560028*n),q=mod(280.459+.98564736*n,360),L=rad(q+1.915*Math.sin(g)+.02*Math.sin(2*g)),ob=rad(23.439-36e-8*n),ra=mod(deg(Math.atan2(Math.cos(ob)*Math.sin(L),Math.cos(L)))/15,24),D=Math.asin(Math.sin(ob)*Math.sin(L)),eq=mod(q/15-ra+12,24)-12,lat=rad(pos[0]),noon=12-eq-pos[1]/15-d.getTimezoneOffset()/60;
+ const H=a=>deg(Math.acos((Math.sin(rad(a))-Math.sin(lat)*Math.sin(D))/(Math.cos(lat)*Math.cos(D))))/15,set=H(-.833),night=24-2*set,[fa,ia]=M[m],f=H(-fa),i=H(-ia),asr=H(deg(Math.atan(1/(1+Math.tan(Math.abs(lat-D))))));
+ const t=[noon-(isNaN(f)?set+night*fa/60:f),noon+1/60,noon+asr,noon+set,noon+(isNaN(i)?set+night*ia/60:i)];
+ return t.map((h,k)=>{const x=mod(Math.round(h*60)+(adj[P[k]]||0),1440);return String(x/60|0).padStart(2,"0")+":"+String(x%60).padStart(2,"0")})}
+const next=()=>{if(!S.rel.pos)return"";const now=new Date(),min=now.getHours()*60+now.getMinutes(),t=times(today()),v=s=>+s.slice(0,2)*60+ +s.slice(3);let i=t.findIndex(x=>v(x)>min),diff;if(i<0){i=0;const d=new Date();d.setDate(d.getDate()+1);diff=1440-min+v(times(iso(d))[0])}else diff=v(t[i])-min;return`${P[i]} dans ${diff/60|0} h ${diff%60} min`};
+/* Invocations tirées du Coran (référence indiquée) */
+const DUA=[["رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ","Rabbanâ âtinâ fid-dunyâ hasanatan wa fil-âkhirati hasanatan wa qinâ 'adhâban-nâr","Notre Seigneur, donne-nous un bien ici-bas et un bien dans l'au-delà, et protège-nous du châtiment du Feu.","2:201"],["رَبِّ زِدْنِي عِلْمًا","Rabbi zidnî 'ilmâ","Mon Seigneur, augmente-moi en science.","20:114"],["رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي","Rabbi-shrah lî sadrî wa yassir lî amrî","Mon Seigneur, ouvre-moi la poitrine et facilite-moi ma tâche.","20:25-26"],["رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا","Rabbi-rhamhumâ kamâ rabbayânî saghîrâ","Mon Seigneur, fais-leur miséricorde comme ils m'ont élevé petit (les parents).","17:24"],["رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِن ذُرِّيَّتِي ۚ رَبَّنَا وَتَقَبَّلْ دُعَاءِ","Rabbi-j'alnî muqîmas-salâti wa min dhurriyyatî, rabbanâ wa taqabbal du'â'","Mon Seigneur, fais que j'accomplisse la prière, ainsi que ma descendance, et accepte mon invocation.","14:40"]];
+const hd=()=>{try{const p=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura",{day:"numeric",month:"numeric"}).formatToParts(new Date()),g=t=>+p.find(x=>x.type===t).value;return[g("day"),g("month")]}catch(x){return[0,0]}};
+const end=()=>{save();draw()},ask=(q,v)=>parseFloat((prompt(q,v)||"").replace(",","."));
+window.P4times=times;window.P4={
+ geo:()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{S.rel.pos=[p.coords.latitude,p.coords.longitude];end()},()=>toast("Position refusée : saisis-la")):toast("Position indisponible"),
+ manual:()=>{const a=ask("Latitude (ex. 48.85)"),b=ask("Longitude (ex. 2.35)");if(Math.abs(a)<=65&&Math.abs(b)<=180){S.rel.pos=[a,b];end()}},
+ method:v=>{S.rel.m=v;end()},
+ adj:p=>{const v=ask("Décalage en minutes pour "+p,S.rel.adj[p]||0);if(!isNaN(v)){S.rel.adj[p]=Math.round(v);end()}},
+ pray:(id,f)=>{const x=S.xp;act(id,1);if(S.xp>x&&f!==1){const ex=Math.round((S.xp-x)*(f-1));S.xp+=ex;const g=(S.gains[id+today()]||[]).at(-1);if(g)g[0]+=ex;end()}},
+ qada:(p,n)=>{S.rel.qada[p]=Math.max(0,(S.rel.qada[p]||0)+n);end()},
+ add:()=>{const n=(prompt("Sourate mémorisée ?")||"").trim();if(n){S.rel.sour.push({n,box:0,due:today()});end()}},
+ rev:(i,ok)=>{const s=S.rel.sour[i];s.box=ok?Math.min(5,s.box+1):0;const d=new Date();d.setDate(d.getDate()+[1,3,7,14,30,60][s.box]);s.due=iso(d);end()},
+ dhikr:r=>{S.rel.dhikr=r?0:S.rel.dhikr+1;navigator.vibrate?.(20);end()},
+ fast:()=>{const f=S.rel.fast;f[today()]?delete f[today()]:f[today()]=1;end()},
+ sadaqa:()=>{const a=ask("Montant de la sadaqa en euros ?");if(a>0){if(!S.cats.includes("Sadaqa"))S.cats.push("Sadaqa");S.tx.push({id:uid(),born:today(),d:today(),a,who:"Sadaqa",c:"Sadaqa"});end()}},
+ export:async()=>{const name="obsidienne-"+today()+".json",data=JSON.stringify(S),f=new File([data],name,{type:"application/json"});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(x){}}else download(name,data)},
+ reset:()=>{if(!confirm("Remettre TOUT l'avancement à zéro ? Pense à sauvegarder avant."))return;if(!confirm("Dernière confirmation : XP, habitudes, argent et historique seront effacés définitivement. Continuer ?"))return;localStorage.removeItem(KEY);location.reload()}};
+V.religion=()=>{init();const r=S.rel,t=r.pos?times(today()):null,[hday,hm]=hd(),wd=new Date().getDay(),du=DUA[Math.floor(day(today())/864e5)%DUA.length],year=today().slice(0,4);
+ return`<h1>Religion</h1><div class="sys">${t?`<b>${next()}</b>${P.map((p,i)=>`<div class="row sp" onclick="P4.adj('${p}')"><span>${p}</span><b>${t[i]}</b></div>`).join("")}<small>Touche une ligne pour la corriger. Vérifie avec ta mosquée.</small>`:"Indique ta position pour les horaires."}<br><button onclick="P4.geo()">Ma position</button> <button onclick="P4.manual()">Saisir</button><select onchange="P4.method(this.value)">${Object.keys(M).map(k=>`<option ${k===r.m?"selected":""}>${k}</option>`).join("")}</select></div>
+ <h2>Mes prières</h2>${P.map(p=>{const h=S.habits.find(x=>x.n===p);if(!h)return"";const ok=(S.log[h.id]||{})[today()];return`<div class="item"><b>${p}</b> ${ok?"✅":`<div class="row wrap">${[["En retard",.5],["À l'heure",1],["En groupe",1.5]].map(([l,f])=>`<button onclick="P4.pray('${h.id}',${f})">${l}</button>`).join("")}</div>`}<div class="row sp"><small>Qada : ${r.qada[p]||0}</small><span><button onclick="P4.qada('${p}',1)">+1</button> <button onclick="P4.qada('${p}',-1)">Rattrapée</button></span></div></div>`}).join("")}
+ <h2>Invocation du jour</h2><div class="item"><p dir="rtl" lang="ar" style="font-size:22px">${du[0]}</p><i>${du[1]}</i><p>${du[2]}</p><small>Coran ${du[3]}</small></div>
+ <h2>Dhikr</h2><button class="main" style="width:100%;font-size:40px;padding:26px" onclick="P4.dhikr()">${r.dhikr}</button><button onclick="P4.dhikr(1)">Remettre à 0</button>
+ <h2>Muraja'a</h2>${r.sour.map((s,i)=>`<div class="item">${e(s.n)} <small>${s.due<=today()?"à réviser":"le "+s.due}</small>${s.due<=today()?`<br><button onclick="P4.rev(${i},1)">Bien</button> <button onclick="P4.rev(${i},0)">À revoir</button>`:""}</div>`).join("")}<button onclick="P4.add()">Ajouter une sourate</button>
+ <h2>Jeûne</h2><div class="item">${hm===9?"Ramadan":[13,14,15].includes(hday)&&hm!==12?"Jour blanc":wd===1||wd===4?"Lundi ou jeudi : jeûne surérogatoire":"Prochain repère : lundi, jeudi ou jours blancs"}<br><button class="${r.fast[today()]?"on":""}" onclick="P4.fast()">J'ai jeûné aujourd'hui</button><br><small>${Object.keys(r.fast).filter(k=>k.startsWith(year)).length} jours cette année</small></div>
+ <h2>Sadaqa</h2><div class="item">${eur(S.tx.filter(x=>x.c==="Sadaqa"&&x.d.startsWith(year)).reduce((s,x)=>s+ +x.a,0))} cette année<br><button onclick="P4.sadaqa()">Ajouter un don</button></div>`};
+V.data=()=>`<h1>Mes données</h1><div class="item"><button class="main" onclick="P4.export()">Sauvegarder en JSON</button></div><div class="item"><label class="btn">Importer un JSON<input type="file" accept=".json,application/json" style="display:none" onchange="this.files[0]&&restore(this.files[0])"></label></div><div class="item"><button class="del" onclick="P4.reset()">Remettre l'avancement à zéro</button></div>`;
+const home=V.home;V.home=()=>{init();return`<div class="item" onclick="push(['religion'])"><b>🕌 Religion ›</b><br><small>${next()||"Régler les horaires de prière"}</small></div>`+home()+`<button style="width:100%" onclick="push(['data'])">💾 Sauvegarde, import, remise à zéro</button>`};
+init();draw();setInterval(()=>{if(!document.hidden&&!stack.length&&tab==="home")draw()},60000);
+})();
+</script>
+<script>
+/* === Phase 5 : santé, études, argent, planning === */
+(()=>{
+const init=()=>S.h5=Object.assign({w:[],auto:false,sleep:[],mood:{},pomo:null,rec:[],split:[50,30,20],envies:["Loisirs","Shopping","Sorties"],post:{}},S.h5);
+const end=()=>{save();draw()},num=(q,v="")=>parseFloat((prompt(q,v)||"").replace(",","."));
+const val=(h,k)=>(S.log[h.id]||{})[k]||0,min=t=>+t.slice(0,2)*60+ +t.slice(3);
+const todays=()=>sorted(today()),yest=()=>{const d=new Date();d.setDate(d.getDate()-1);return iso(d)};
+const water=()=>{const w=S.h5.w.at(-1);if(!S.h5.auto||!w)return;const sport=todays().some(h=>/Sport/.test(path(h.p)));S.waterGoal=Math.round((w.kg*35+(sport?500:0))/100)*100};
+const ROUT={matin:["Nettoyant","Sérum","Contour des yeux","Hydratant","Protection solaire"],soir:["Nettoyant","Soin anti-taches","Contour des yeux","Hydratant","Lèvres"]};
+let step=null;
+const month=()=>today().slice(0,7),txm=m=>S.tx.filter(t=>t.d.startsWith(m)),spent=m=>txm(m).filter(t=>!isInc(t));
+const over=()=>Object.entries(S.lim).filter(([,v])=>v>0).map(([c,v])=>[c,spent(month()).filter(t=>t.c===c||t.c.startsWith(c+" › ")).reduce((s,t)=>s+ +t.a,0),v]).filter(x=>x[1]>x[2]);
+function recur(){const m=month(),d=+today().slice(8),last=new Date(+m.slice(0,4),+m.slice(5),0).getDate();let n=0;S.h5.rec.forEach(r=>{if(r.last!==m&&d>=Math.min(r.day,last)){S.tx.push({id:uid(),born:today(),d:today(),a:r.a,who:r.n,c:r.c});r.last=m;n++}});if(n)save()}
+window.H={
+ weight:()=>{const kg=num("Poids en kg ?");if(!(kg>20&&kg<300))return;const taille=num("Tour de taille en cm (facultatif)");S.h5.w=S.h5.w.filter(x=>x.d!==today()).concat({d:today(),kg,taille:taille||null});water();end()},
+ auto:()=>{S.h5.auto=!S.h5.auto;water();end()},
+ sleep:()=>{const a=prompt("Heure du coucher (ex. 23:00)"),b=prompt("Heure du lever (ex. 07:00)"),re=/^([01]?\d|2[0-3]):[0-5]\d$/;if(!re.test(a)||!re.test(b))return toast("Format HH:MM");const q=num("Qualité de 1 à 5","3"),m=x=>{const [h,mi]=x.split(":");return +h*60+ +mi},hours=((m(b)-m(a)+1440)%1440)/60;S.h5.sleep=S.h5.sleep.filter(x=>x.d!==today()).concat({d:today(),a,b,q,hours});S.r.sleep[today()]=hours;end()},
+ rout:k=>{step={k,i:0};draw()},next:()=>{if(++step.i>=ROUT[step.k].length){step=null;toast("Routine terminée")}draw()},
+ mood:(k,v)=>{(S.h5.mood[today()]=S.h5.mood[today()]||{})[k]=v;end()},
+ pomo:()=>{S.h5.pomo={t:Date.now(),h:$("#pm").value};end()},
+ stop:()=>{const p=S.h5.pomo;if(Date.now()-p.t>=15e5){gain(15,5);toast("Session terminée : +15 XP")}S.h5.pomo=null;end()},
+ rec:()=>{const n=(prompt("Nom de l'abonnement ?")||"").trim(),a=num("Montant en euros ?"),d=Math.round(num("Jour du mois (1 à 31)","1"));if(!n||!(a>0)||!(d>=1&&d<=31))return;const c=prompt("Catégorie ?","À catégoriser")||"À catégoriser";S.h5.rec.push({id:uid(),n,a,c,day:d,last:""});recur();end()},
+ unrec:i=>{if(confirm("Arrêter cet abonnement ?")){S.h5.rec.splice(i,1);end()}},
+ split:()=>{const v=(prompt("Besoins/Envies/Épargne",S.h5.split.join("/"))||"").split("/").map(Number);if(v.length===3&&v[0]+v[1]+v[2]===100){S.h5.split=v;end()}},
+ envies:()=>{const v=prompt("Catégories comptées comme envies (séparées par des virgules)",S.h5.envies.join(", "));if(v!==null){S.h5.envies=v.split(",").map(x=>x.trim()).filter(Boolean);end()}},
+ post:id=>{S.h5.post[id]=today();end()},
+ time:id=>{const h=S.habits.find(x=>x.id===id),v=prompt("Heure (HH:MM)",h.t||"08:00");if(/^\d\d:\d\d$/.test(v)){h.t=v;end()}},
+ drag:(ev,id)=>{ev.preventDefault();const el=ev.target;el.setPointerCapture(ev.pointerId);el.onpointerup=u=>{const row=document.elementFromPoint(u.clientX,u.clientY)?.closest("[data-h]");if(row){const h=S.habits.find(x=>x.id===id);h.t=row.dataset.h.padStart(2,"0")+":"+(h.t?h.t.slice(3):"00");end()}}}};
+const line=a=>{if(a.length<2)return"<small>Deux mesures suffisent pour la courbe.</small>";const lo=Math.min(...a),r=Math.max(...a)-lo||1;return`<svg viewBox="0 0 100 40" style="width:100%"><polyline fill="none" stroke="var(--c)" points="${a.map((v,i)=>`${i*100/(a.length-1)},${37-(v-lo)/r*34}`).join(" ")}"/></svg>`};
+V.health=()=>{init();const w=S.h5.w.at(-1),s=S.h5.sleep.slice(-7),mo=S.h5.mood[today()]||{},p=S.h5.pomo,study=S.habits.filter(h=>/Études|Compétences/.test(path(h.p)));
+ const rate=good=>{const d=Object.entries(S.h5.mood).filter(([,m])=>m.e&&(good?m.e>=4:m.e<=2)).map(([k])=>dayRate(k));return d.length?Math.round(d.reduce((a,b)=>a+b,0)/d.length)+" %":"—"};
+ return`<h1>Santé et études</h1><h2>Poids</h2><div class="item">${w?`${w.kg} kg${w.taille?" · taille "+w.taille+" cm":""}`:""}${line(S.h5.w.slice(-30).map(x=>x.kg))}<br><button onclick="H.weight()">Ajouter</button> <button class="${S.h5.auto?"on":""}" onclick="H.auto()">Eau auto : ${S.waterGoal/1000} L</button></div>
+ <h2>Sommeil</h2><div class="item">${s.map(x=>`<small>${x.d.slice(5)} · ${x.a} → ${x.b} · ${x.hours.toFixed(1)} h · ${x.q}/5</small><br>`).join("")}<button onclick="H.sleep()">Noter ma nuit</button></div>
+ <h2>Soins de peau</h2><div class="item">${step?`<b>${ROUT[step.k][step.i]}</b> (${step.i+1}/${ROUT[step.k].length})<br><button class="main" onclick="H.next()">Fait</button>`:'<button onclick="H.rout(\'matin\')">Matin</button> <button onclick="H.rout(\'soir\')">Soir</button>'}</div>
+ <h2>Épilations</h2>${S.habits.filter(h=>/Épilation/.test(path(h.p))).map(h=>{const last=Object.keys(S.log[h.id]||{}).sort().at(-1);let nx="à planifier";if(last){const d=day(last);d.setDate(d.getDate()+({s:7,m:30,"2m":60,t:90}[h.per]||30));nx=iso(d)}return`<div class="item">${e(h.n)}<br><small>Dernière : ${last||"—"} · Prochaine : ${nx}</small></div>`}).join("")}
+ <h2>Humeur et énergie</h2><div class="item">${[["h","Humeur"],["e","Énergie"]].map(([k,l])=>`${l} ${[1,2,3,4,5].map(v=>`<button class="${mo[k]===v?"on":""}" onclick="H.mood('${k}',${v})">${v}</button>`).join("")}<br>`).join("")}<small>Réussite : énergie haute ${rate(1)}, basse ${rate(0)}</small></div>
+ <h2>Pomodoro</h2><div class="item">${p?`${e(p.h)}<div class="big" id="pc"></div><button onclick="H.stop()">Terminer (XP après 25 min)</button>`:`<select id="pm">${study.map(h=>`<option>${e(h.n)}</option>`).join("")}</select><button class="main" onclick="H.pomo()">Démarrer 25 min</button>`}</div>`};
+V.finance=()=>{init();recur();const m=month(),out=spent(m).reduce((s,t)=>s+ +t.a,0),inc=txm(m).filter(isInc).reduce((s,t)=>s+ +t.a,0),d=+today().slice(8),len=new Date(+m.slice(0,4),+m.slice(5),0).getDate(),sav=t=>/^Épargne/.test(t.c),env=t=>S.h5.envies.some(x=>t.c.includes(x)),sum=f=>spent(m).filter(f).reduce((s,t)=>s+ +t.a,0),parts=[sum(t=>!sav(t)&&!env(t)),sum(t=>env(t)&&!sav(t)),sum(sav)];
+ return`<h1>Budget</h1>${over().map(([c,v,l])=>`<div class="item" style="border-color:var(--r)">⚠️ ${e(c)} : ${eur(v)} / ${eur(l)}</div>`).join("")}<div class="item">Prévision fin de mois : <b>${eur(out/d*len)}</b> (dépensé ${eur(out)})</div>
+ <h2>Règle ${S.h5.split.join("/")}</h2><div class="item">${["Besoins","Envies","Épargne"].map((n,i)=>`${n} : ${eur(parts[i])} / ${eur(inc*S.h5.split[i]/100)}${bar(parts[i],inc*S.h5.split[i]/100)}`).join("")}<button onclick="H.split()">Modifier</button> <button onclick="H.envies()">Mes envies</button></div>
+ <h2>Objectifs d'épargne</h2>${S.goals.filter(g=>g.type!=="Dette").map(g=>{const mo=Math.max(1,(Date.now()-day(g.born||today()))/2592e6),rate=g.done/mo,when=new Date();when.setMonth(when.getMonth()+Math.ceil((g.target-g.done)/(rate||1)));return`<div class="item">${e(g.n)}${bar(g.done,g.target,"var(--g)")}<small>${g.done>=g.target?"Atteint":rate&&g.born&&g.born<today()?"Vers "+when.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}):"Date estimée après quelques jours de suivi"}</small></div>`}).join("")}<button onclick="editGoal()">Nouvel objectif</button>
+ <h2>Abonnements</h2>${S.h5.rec.map((r,i)=>`<div class="item row sp" onclick="H.unrec(${i})"><span>${e(r.n)} · le ${r.day}</span><b>${eur(r.a)}</b></div>`).join("")}<button onclick="H.rec()">Ajouter</button>`};
+V.timeline=()=>{init();const q=todays(),mins=q.reduce((s,h)=>s+(h.per==="j"||h.t?h.min||0:0),0),hours=Array.from({length:19},(_,i)=>i+5),late=S.habits.filter(h=>h.per==="s"&&h.born<=yest()&&due(h,yest())&&!val(h,yest())&&!due(h,today()));
+ const item=h=>`<div class="item row"><span style="touch-action:none;font-size:22px" onpointerdown="H.drag(event,'${h.id}')">≡</span><span class="grow" onclick="H.time('${h.id}')">${e(h.n)}<br><small>${h.t||"sans heure"} · ${h.min||0} min</small></span></div>`;
+ return`<h1>Ma journée</h1><div class="item" ${mins>300?'style="border-color:var(--r)"':""}>Temps prévu : ${mins/60|0} h ${mins%60}${mins>300?" · journée surchargée":""}</div>
+ ${late.map(h=>`<div class="item row sp"><span>${e(h.n)} (hier)</span>${S.h5.post[h.id]===today()?`<button onclick="act('${h.id}',1)">Valider</button>`:`<button onclick="H.post('${h.id}')">Reporter</button>`}</div>`).join("")}
+ ${hours.map(x=>`<div data-h="${x}" style="border-top:1px solid var(--l);min-height:34px"><small>${x} h</small>${q.filter(h=>h.t&&(+h.t.slice(0,2))===x).map(item).join("")}</div>`).join("")}<h2>Sans heure</h2>${q.filter(h=>!h.t||+h.t.slice(0,2)<5).map(item).join("")}`};
+const home=V.home;V.home=()=>{init();recur();water();const o=over();return`<div class="item row wrap">${[["health","❤️ Santé et études"],["finance","📊 Budget"+(o.length?" ⚠️":"")],["timeline","🕒 Ma journée"]].map(([k,l])=>`<button onclick="push(['${k}'])">${l}</button>`).join("")}</div>`+home()};
+let warned=0;const oldSave=submit;submit=()=>{oldSave();if(over().length&&Date.now()-warned>6e4){warned=Date.now();toast("Seuil de dépense dépassé");navigator.vibrate?.(200)}};
+setInterval(()=>{const el=$("#pc"),p=S.h5?.pomo;if(el&&p){const s=Math.max(0,1500-Math.floor((Date.now()-p.t)/1000));el.textContent=(s/60|0)+":"+String(s%60).padStart(2,"0")}},500);
+init();draw();
+})();
+</script>
+<script>
+/* === Phase 6 : effets, sons, thèmes, rappels === */
+(()=>{
+const init=()=>S.ux=Object.assign({fx:true,amb:false,theme:"Obsidienne",pr:false,sent:{}},S.ux);
+/* thème : fond, carte, bordure, texte, discret, principal, accent, haut du fond */
+const TH={Obsidienne:["#0d0a18","#181430","#2e2857","#eeeaff","#9a93c4","#8b6cff","#5ee6ff","#2a1d5c"],"Monarque des ombres":["#050308","#120a1f","#35175c","#f1e8ff","#9c85b8","#7a2cff","#b56cff","#24063f"],Or:["#120e05","#221a0b","#4a3814","#fff4d6","#bda873","#a87914","#ffcc66","#3d2c08"],Clair:["#f3f2f9","#ffffff","#d7d3ea","#1b1730","#625d80","#8b6cff","#0a7f99","#e2dcff"]};
+let ac,amb;
+const audio=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();return ac};
+const ding=()=>{const a=audio(),o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(880,a.currentTime);o.frequency.setValueAtTime(1320,a.currentTime+.09);g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.4);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.4)};
+const drone=on=>{amb?.forEach(o=>o.stop());amb=null;if(!on)return;const a=audio(),g=a.createGain();g.gain.value=.025;g.connect(a.destination);amb=[55,82.5,110.4].map(f=>{const o=a.createOscillator();o.frequency.value=f;o.connect(g);o.start();return o})};
+const burst=(x,y)=>{if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;for(let i=0;i<14;i++){const d=document.createElement("i"),g=i/14*6.283;d.style.cssText=`position:fixed;left:${x}px;top:${y}px;width:7px;height:7px;border-radius:50%;background:var(--c);pointer-events:none;z-index:98`;document.body.append(d);d.animate([{transform:"none",opacity:1},{transform:`translate(${Math.cos(g)*70}px,${Math.sin(g)*70}px)`,opacity:0}],{duration:600,easing:"ease-out"}).onfinish=()=>d.remove()}};
+let tap=[innerWidth/2,innerHeight/2];document.addEventListener("pointerdown",ev=>tap=[ev.clientX,ev.clientY],true);
+const theme=()=>{const [bg,p,l,t,m,v,c,top]=TH[S.ux.theme]||TH.Obsidienne,light=S.ux.theme==="Clair",st=document.documentElement.style;Object.entries({bg,p,l,t,m,v}).forEach(([k,x])=>st.setProperty("--"+k,x));if(!S.sh?.cos)st.setProperty("--c",c);st.colorScheme=light?"light":"dark";
+ let el=$("#th");if(!el){el=document.createElement("style");el.id="th";document.head.append(el)}el.textContent=`body{background:radial-gradient(120% 50% at 50% 0,${top},${bg} 70%) fixed ${bg}}nav{background:${p}}.sys{background:linear-gradient(160deg,${p},${bg})}input,select,textarea{background:${bg}}`};
+function pray(){init();if(!S.ux.pr||!S.rel?.pos)return;const d=today(),now=new Date().toTimeString().slice(0,5),names=["Fajr","Dhuhr","Asr","Maghrib","Isha"];window.P4times(d).forEach((t,i)=>{const late=(+now.slice(0,2)*60+ +now.slice(3))-(+t.slice(0,2)*60+ +t.slice(3)),k=names[i];if(late>=0&&late<10&&S.ux.sent[k]!==d){S.ux.sent[k]=d;save();if(window.Notification?.permission==="granted")AI.notify("Prière : "+k,"C'est l'heure.");else toast("C'est l'heure de "+k)}})}
+function calendar(){if(!S.rel?.pos)return toast("Règle d'abord ta position (Religion)");const names=["Fajr","Dhuhr","Asr","Maghrib","Isha"],L=[];for(let j=0;j<30;j++){const x=new Date();x.setDate(x.getDate()+j);const d=iso(x);window.P4times(d).forEach((t,i)=>{const s=d.replace(/-/g,"")+"T"+t.replace(":","")+"00";L.push("BEGIN:VEVENT",`UID:pr-${d}-${i}`,"DTSTAMP:"+today().replace(/-/g,"")+"T000000Z","DTSTART:"+s,"DURATION:PT15M","SUMMARY:Prière "+names[i],"BEGIN:VALARM","TRIGGER:PT0S","ACTION:DISPLAY","DESCRIPTION:"+names[i],"END:VALARM","END:VEVENT")})}download("prieres.ics",["BEGIN:VCALENDAR","VERSION:2.0","PRODID:obsidienne",...L,"END:VCALENDAR"].join("\r\n"))}
+window.U={set:(k,v)=>{S.ux[k]=v;if(k==="amb")drone(v);save();theme();draw()},calendar,allow:()=>{U.set("pr",true);window.Notification?.requestPermission()}};
+V.settings=()=>{init();return`<h1>Réglages</h1><h2>Thème</h2><div class="row wrap">${Object.keys(TH).map(n=>`<button class="${S.ux.theme===n?"on":""}" onclick="U.set('theme','${n}')">${n}</button>`).join("")}</div>
+ <h2>Effets et sons</h2><button class="${S.ux.fx?"on":""}" onclick="U.set('fx',${!S.ux.fx})">Animation, son, vibration</button> <button class="${amb?"on":""}" onclick="U.set('amb',${!amb})">Ambiance Système</button>
+ <h2>Rappels</h2><div class="item"><button class="${S.ux.pr?"on":""}" onclick="${S.ux.pr?"U.set('pr',false)":"U.allow()"}">Rappels de prière</button><p><small>Sur iPhone, l'appli fermée ne peut pas envoyer de rappel seule. Ajoute les alarmes au calendrier.</small></p><button onclick="U.calendar()">Prières : 30 jours au calendrier</button> <button onclick="ics()">Alarmes des quêtes</button></div>`};
+const oldAct=act;act=(id,n)=>{init();const x=S.xp;oldAct(id,n);if(n>0&&S.xp>x&&S.ux.fx){ding();burst(...tap);navigator.vibrate?.(40)}};
+const home=V.home;V.home=()=>home()+`<button style="width:100%;margin-top:8px" onclick="push(['settings'])">⚙️ Réglages, thèmes et rappels</button>`;
+const oldDraw=draw;draw=()=>{oldDraw();init();theme()};
+document.head.insertAdjacentHTML("beforeend",'<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">');
+setInterval(pray,30000);init();draw();pray();
+})();
+</script>
+<script>
+/* === Phase 7 : histoire et univers === */
+(()=>{
+const RANKS=["E","D","C","B","A","S","National"];
+const init=()=>S.hi=Object.assign({v:1,ch:{},rel:{},letters:[],rank:S.r?.rank??0,win:"",scroll:[],tab:"chap"},S.hi);
+const val=(h,k)=>(S.log[h.id]||{})[k]||0,ago=n=>{const d=day(today());d.setDate(d.getDate()-n);return iso(d)};
+const span=(from,n)=>Array.from({length:n},(_,i)=>ago(from+i));
+const total=ds=>S.habits.reduce((s,h)=>s+ds.reduce((a,k)=>a+val(h,k),0),0);
+const root=h=>path(h.p).split(" › ")[0]||"Terres libres";
+const daily=k=>S.habits.filter(h=>h.per==="j"&&h.born<=k&&h.days.includes((day(k).getDay()+6)%7)&&!(h.end&&k>h.end)&&!off(h,k));
+const good=k=>{const q=daily(k).filter(h=>h.perm);return q.length?q.every(h=>val(h,k)>=h.f):total([k])>=3};
+const allDays=()=>[...new Set(S.habits.flatMap(h=>Object.keys(S.log[h.id]||{})))];
+const floors=()=>Math.min(100,allDays().filter(good).length);
+
+/* 102 et 112 : un arc par mois, deux choix */
+const ARCS=[
+ ["La Porte d'obsidienne","Une porte noire est apparue au bout de ta rue.","Derrière, les marches descendent. Chaque quête allume une torche.","Un gardien blessé te barre le passage.",["L'aider","Le défier"],["Il devient ton guide et t'ouvre un raccourci.","Vaincu, il te laisse sa clé et son respect."]],
+ ["La Cité sans matin","Ici, plus personne ne se lève. Le soleil attend.","Tu rallumes les lampes une à une. La brume recule.","La cloche de la ville est brisée.",["La réparer","Réveiller les gens un à un"],["Son premier coup résonne : la cité ouvre les yeux.","Lentement, les rues se remplissent derrière toi."]],
+ ["La Forêt des heures perdues","Les arbres murmurent « plus tard ». Tu avances quand même.","Le sentier apparaît seulement sous les pas réguliers.","Deux chemins se séparent.",["Le long et sûr","Le court et escarpé"],["Tu arrives entier, avec une carte complète.","Tu arrives écorché, mais plus fort."]],
+ ["La Citadelle du silence","Au sommet, un trône vide et un grand miroir.","Chaque salle te renvoie une ancienne excuse.","Le miroir te propose un marché.",["Refuser","Le briser"],["Le miroir s'incline : tu n'as plus rien à prouver.","Les éclats deviennent les étoiles de ta nuit."]]];
+const STEPS=[0,20,50,90,140];
+const arcOf=m=>{const [y,n]=m.split("-").map(Number);return (y*12+n-1)%ARCS.length};
+const monthDone=m=>total(allDays().filter(k=>k.startsWith(m)));
+const chapter=()=>{const m=today().slice(0,7),a=ARCS[arcOf(m)],n=monthDone(m),c=S.hi.ch[m],p=day(m+"-01");p.setMonth(p.getMonth()-1);const pm=iso(p).slice(0,7),pc=S.hi.ch[pm],
+ parts=[a[1],a[2],a[3],c===undefined?null:a[5][c],"La région est libérée. Une nouvelle porte s'ouvrira le mois prochain."],
+ open=STEPS.filter((s,i)=>n>=s&&(i<3||c!==undefined)).length,next=STEPS.find(s=>n<s);
+ return `<h2>${a[0]}</h2>${pc!==undefined?`<p class="m">Le mois dernier, tu as choisi : ${ARCS[arcOf(pm)][4][pc]}.</p>`:""}${parts.slice(0,open).map(t=>`<div class="item">${t}</div>`).join("")}
+ ${n>=STEPS[2]&&c===undefined?`<div class="sys">Ton choix est définitif pour ce mois.<div class="row wrap">${a[4].map((t,i)=>`<button onclick="HI.choose(${i})">${t}</button>`).join("")}</div></div>`:""}
+ <small>${n} quêtes ce mois${next!==undefined?` · suite à ${next}`:""}</small>${bar(n,STEPS[4])}`};
+
+/* 103 : carte */
+const world=()=>{const g={};S.habits.forEach(h=>{const k=root(h);g[k]=(g[k]||0)+Object.values(S.log[h.id]||{}).reduce((a,b)=>a+b,0)});
+ return `<p class="m">Une région se dévoile entièrement après 100 quêtes.</p><div class="p7grid">${Object.entries(g).map(([k,n],i)=>{const p=Math.min(100,n);return `<div class="p7cell"><svg viewBox="0 0 100 70"><path d="M0 70L${18+i*7%20} ${30-i*5%18}L45 55L${62+i*3%14} ${18+i*9%20}L100 70Z" fill="hsl(${i*67%360} 55% 50%)"/><rect width="100" height="${70*(1-p/100)}" fill="#05030a" opacity=".92"/></svg><b>${p?e(k):"???"}</b><br><small>${p} % révélé</small></div>`}).join("")}</div>`};
+
+/* 105, 106, 107 */
+const mentor=()=>{const a=total(span(0,7)),b=total(span(7,7)),s=streak(),weak=[...new Set(S.habits.map(root))].map(r=>[r,S.habits.filter(h=>root(h)===r).reduce((x,h)=>x+span(0,7).reduce((y,k)=>y+val(h,k),0),0)]).sort((x,y)=>x[1]-y[1])[0];
+ const t=!a&&!b?"On commence petit : une seule quête aujourd'hui.":a>b?`Tu progresses : ${a} quêtes contre ${b} la semaine d'avant.`:a<b?"Semaine plus calme. Rien n'est perdu : reprends par la plus facile.":"Tu tiens ton rythme. C'est la régularité qui compte.";
+ return `${t}${s>=3?` Série de ${s} jours, continue.`:""}${weak?` Pense à la région « ${e(weak[0])} ».`:""}`};
+const rival=()=>{const now=total(span(0,7)),old=total(span(30,7));return `<div class="sys"><b>Toi : ${now}</b>${bar(now,Math.max(now,old,1))}<b>Ton rival (il y a 30 jours) : ${old}</b>${bar(old,Math.max(now,old,1),"var(--r)")}<small>${!old?"Ton rival n'a pas encore d'historique sur cette période.":now>old?"Tu es devant.":now===old?"Égalité.":`Il te manque ${old-now+1} quêtes pour passer devant.`}</small></div>`};
+const beasts=()=>{const w=span(0,7);return [["😴 Flemme","le premier pas : un jour avec au moins une quête",w.filter(k=>total([k])).length],["⏳ Retard","le socle terminé dans la journée",w.filter(good).length],["📱 Scroll","la quête « 2 h sans téléphone »",S.hi.scroll.filter(k=>w.includes(k)).length]].map(([n,f,d])=>`<div class="item"><b>${n}</b><br><small>Faiblesse : ${f}</small>${bar(7-d,7,"var(--r)")}<small>Force ${7-d}/7 sur 7 jours</small></div>`).join("")};
+
+/* 108 à 111 */
+const tower=()=>{const f=floors();return `<div class="sys"><div class="big">Étage ${f}/100</div><small>Un étage par journée réussie : tout le socle quotidien (ou 3 quêtes sans socle). Aucun étage perdu.</small></div><div class="p7tower">${Array.from({length:100},(_,i)=>100-i).map(n=>`<i class="${n<=f?"on":""}">${n%10?"":n}</i>`).join("")}</div>`};
+const plant=(h)=>{const ds=Object.keys(S.log[h.id]||{}).filter(k=>val(h,k)>0),n=ds.length,st=n>=66?4:n>=21?3:n>=7?2:n?1:0,dry=n&&!ds.some(k=>k>ago(7));
+ const g=dry?"#a89a6a":"#4ade80",art=['<circle cx="30" cy="50" r="4" fill="#b08968"/>',`<path d="M30 54V40M30 44q-10-2-10-9q9 0 10 9q1-9 10-9q0 7-10 9" stroke="${g}" fill="${g}" stroke-width="2"/>`,`<path d="M30 54V24M30 44l-12-8M30 36l12-8" stroke="${g}" stroke-width="3"/><g fill="${g}"><circle cx="18" cy="35" r="6"/><circle cx="42" cy="27" r="6"/><circle cx="30" cy="22" r="7"/></g>`,`<path d="M30 54V24" stroke="${g}" stroke-width="3"/><g fill="#c084fc"><circle cx="30" cy="14" r="7"/><circle cx="22" cy="22" r="7"/><circle cx="38" cy="22" r="7"/></g><circle cx="30" cy="21" r="4" fill="#fcd34d"/>`,`<path d="M27 54V32h6v22z" fill="#8b6b4a"/><circle cx="30" cy="24" r="19" fill="${g}"/>`][st];
+ return `<div class="p7cell"><svg viewBox="0 0 60 60">${art}<path d="M14 54h32" stroke="#6b5b95" stroke-width="3"/></svg><small>${e(h.n)}<br>${dry?"a soif":["graine","pousse","jeune plant","en fleur","arbre"][st]} · ${n} j</small></div>`};
+const pet=()=>{const n=allDays().filter(good).length,L=[[0,"Œuf de cristal"],[3,"Éclat vivant"],[14,"Félin d'ombre"],[40,"Loup astral"],[80,"Dragon d'obsidienne"]],i=L.filter(x=>n>=x[0]).length-1;
+ const art=['<ellipse cx="60" cy="66" rx="26" ry="34"/><path d="M45 55l12 10-8 9 14 12" class="l"/>','<path d="M60 30l28 38-28 34-28-34z"/>','<path d="M34 40l12 14h28l12-14v40L60 100 34 80z"/>','<path d="M26 26l22 24h24l22-24-6 52-28 28-28-28z"/>','<path d="M60 36L6 20l18 36-14 10 30 6 20 34 20-34 30-6-14-10 18-36z"/>'][i];
+ return `<div class="sys" style="text-align:center"><svg class="p7pet" viewBox="0 0 120 120">${art}${i?'<circle cx="50" cy="66" r="4" class="y"/><circle cx="70" cy="66" r="4" class="y"/>':""}</svg><br><b>${L[i][1]}</b><br><small>${L[i+1]?`Évolution dans ${L[i+1][0]-n} journées réussies`:"Forme finale"}</small></div>`};
+const sync=()=>{init();const add=(k,n)=>{if(!S.hi.rel[k])S.hi.rel[k]={n,d:today()}};
+ Object.entries(S.ev?.claim||{}).forEach(([k,d])=>{const n=/^wb/.test(k)?"Croc du boss hebdomadaire":/^mb/.test(k)?"Couronne du boss mensuel":/^dg/.test(k)?"Clé du donjon":"";if(n&&!S.hi.rel[k])S.hi.rel[k]={n,d}});
+ const f=floors();[10,25,50,100].forEach(x=>{if(f>=x)add("t"+x,"Sceau de l'étage "+x)});save()};
+const den=()=>`<h2>Compagnon</h2>${pet()}<h2>Reliques</h2>${Object.values(S.hi.rel).reverse().map(r=>`<div class="item">🏺 ${r.n}<br><small>${r.d}</small></div>`).join("")||'<p class="m">Vaincs un boss ou atteins l\'étage 10.</p>'}
+ <h2>Lettres de rang</h2>${S.hi.letters.map((l,i)=>`<button onclick="HI.letter(${i})">Rang ${RANKS[l.r]} · ${l.d}</button>`).join(" ")||'<p class="m">La prochaine arrivera à ta promotion.</p>'}`;
+
+/* 114 et 115 */
+function show(title,body,then){document.querySelector("#rov")?.remove();const d=document.createElement("div");d.id="rov";d.innerHTML=`<div class="sys"><div class="big">${title}</div><p>${body}</p><button class="main">Continuer</button></div>`;d.querySelector("button").onclick=()=>{d.remove();then?.()};document.body.append(d)}
+const letter=(l,then)=>show("Lettre de rang "+RANKS[l.r],`Chasseur,<br><br>Le ${day(l.d).toLocaleDateString("fr-FR")}, tu as atteint le rang ${RANKS[l.r]} avec ${l.xp} XP. Ce rang, tu l'as construit quête après quête. Garde le même pas.<br><br>Le Système`,then);
+const victory=()=>{const q=daily(today()).filter(h=>S.lite!==today()||h.perm);if(S.hi.win===today()||!q.length||!q.every(h=>val(h,today())>=h.f))return;S.hi.win=today();save();show("✨ Journée parfaite",`Quêtes quotidiennes : ${q.length}/${q.length}. Savoure.`)};
+function after(){init();const r=S.r?.rank??0;sync();if(r>S.hi.rank){const l={r,d:today(),xp:S.xp};S.hi.letters.push(l);S.hi.rank=r;save();letter(l,victory)}else{S.hi.rank=r;save();victory()}}
+
+const TABS={chap:["Chapitre",chapter],map:["Carte",world],duel:["Mentor",()=>`<h2>Le Veilleur</h2><div class="item">${mentor()}</div><h2>Rival</h2>${rival()}<h2>Bestiaire</h2>${beasts()}`],tour:["Tour",tower],gard:["Jardin",()=>`<div class="p7grid">${S.habits.map(plant).join("")}</div>`],den:["Antre",den]};
+window.HI={tab:t=>{S.hi.tab=t;save();draw()},choose:i=>{const m=today().slice(0,7);if(S.hi.ch[m]===undefined&&confirm("Confirmer ce choix ?")){S.hi.ch[m]=i;save();draw()}},letter:i=>letter(S.hi.letters[i])};
+V.story=()=>{sync();const t=TABS[S.hi.tab]?S.hi.tab:"chap";return `<h1>Univers</h1><div class="row wrap">${Object.entries(TABS).map(([k,[n]])=>`<button class="${t===k?"on":""}" onclick="HI.tab('${k}')">${n}</button>`).join("")}</div>${TABS[t][1]()}`};
+const oldAct=act;act=(id,n)=>{oldAct(id,n);if(n>0)after()};
+const oldSide=sideWin;sideWin=id=>{const b=S.won[id];oldSide(id);if(id==="s1"&&S.won[id]===today()&&b!==today()){init();S.hi.scroll=S.hi.scroll.concat(today()).slice(-60);save()}};
+const home=V.home;V.home=()=>{init();return home()+`<div class="item" onclick="push(['story'])"><b>🗺️ Univers · étage ${floors()} ›</b><br><small>${mentor()}</small></div>`};
+const hub=V.hub;V.hub=()=>hub().replace('<div class="grid">',`<div class="grid"><button onclick="push(['story'])">🗺️ Univers</button>`);
+document.head.insertAdjacentHTML("beforeend","<style>.p7grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;overflow-wrap:anywhere}.p7cell svg{width:100%;border-radius:8px}.p7tower{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}.p7tower i{aspect-ratio:1;border:1px solid var(--l);font:10px sans-serif;display:grid;place-items:center}.p7tower i.on{background:var(--v);border-color:var(--c)}.p7pet{width:140px;fill:var(--v);stroke:var(--c);stroke-width:2}.p7pet .l{fill:none}.p7pet .y{fill:var(--c)}#rov{overflow:auto}</style>");
+init();save();draw();
+})();
+</script>
+<script>
+/* === Phase 8 : discipline et habitudes === */
+(()=>{
+const init=()=>S.d8=Object.assign({v:1,why:"",fails:{},hours:{},jokers:[],pauses:[],arch:{},light:{},ctx:{},filter:""},S.d8);
+const R={o:"Oubli",f:"Fatigue",t:"Temps",e:"Envie"},CTX=["","Maison","Lycée ou fac","Dehors"],J=2;
+const find=id=>S.habits.find(h=>h.id===id),val=(h,k)=>(S.log[h.id]||{})[k]||0,root=h=>path(h.p).split(" › ")[0];
+const ago=n=>{const d=day(today());d.setDate(d.getDate()-n);return iso(d)};
+const live=()=>S.habits.filter(h=>!(h.id in S.d8.arch));
+const planned=(h,k)=>h.born<=k&&h.days.includes((day(k).getDay()+6)%7)&&!(h.end&&k>h.end)&&!off(h,k);
+const missed=k=>live().filter(h=>h.per==="j"&&planned(h,k)&&val(h,k)<h.f);
+/* 135 : santé sur 14 jours, hors aujourd'hui s'il n'est pas fait */
+const rate=h=>{if(h.per!=="j")return null;let n=0,ok=0;for(let i=0;i<14;i++){const k=ago(i);if(!planned(h,k)||(!i&&val(h,k)<h.f))continue;n++;if(val(h,k)>=h.f)ok++}return n?{n,ok,p:ok/n}:null};
+const health=h=>{const r=rate(h);return !r||r.n<3?"":r.p>=.8?"🟢 solide":r.p>=.5?"🟠 fragile":"🔴 en danger"};
+const top=a=>{const c={};a.forEach(x=>c[x]=(c[x]||0)+1);return Object.entries(c).sort((x,y)=>y[1]-x[1])[0]?.[0]};
+const done=()=>{save();draw()};
+
+/* 131 et 133 : minuteurs basés sur l'heure de fin, justes même après veille */
+function timer(title,min,text){document.querySelector("#rov")?.remove();const end=Date.now()+min*6e4,d=document.createElement("div");d.id="rov";d.innerHTML=`<div class="sys"><h2>${title}</h2><div class="big"></div><p>${text}</p><p class="m">${e(S.d8.why)}</p><button>Fermer</button></div>`;document.body.append(d);
+ const tick=()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));d.querySelector(".big").textContent=s?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"Bravo !";if(!s||!d.isConnected){clearInterval(i);if(!s)navigator.vibrate?.(200)}},i=setInterval(tick,500);tick();d.querySelector("button").onclick=()=>{clearInterval(i);d.remove()}}
+
+window.D={
+ why:()=>{const v=prompt("Pourquoi fais-tu tout ça ?",S.d8.why);if(v!==null){S.d8.why=v.trim();done()}},
+ whyH:id=>{const h=find(id),v=prompt("Pourquoi « "+h.n+" » ?",S.d8["w"+id]||"");if(v!==null){S.d8["w"+id]=v.trim();done()}},
+ fail:(id,k,r)=>{(S.d8.fails[id]=S.d8.fails[id]||{})[k]=r;done()},
+ joker:n=>{const k=ago(n),m=k.slice(0,7);if(S.d8.jokers.includes(k))return toast("Joker déjà posé");if(S.d8.jokers.filter(x=>x.startsWith(m)).length>=J)return toast("Plus de joker ce mois-ci");if(confirm("Poser un joker le "+day(k).toLocaleDateString("fr-FR")+" ?")){S.d8.jokers.push(k);done()}},
+ pause:i=>{const c=roots()[i],n=Math.round(+prompt("Pause pour « "+c+" » : combien de jours ? (1 à 30)","3"));if(n>=1&&n<=30){const why=confirm("OK = maladie, Annuler = vacances")?"maladie":"vacances";S.d8.pauses.push({c,a:today(),b:ago(1-n),why});done()}},
+ resume:i=>{const p=S.d8.pauses[i];p.b=ago(1);done()},
+ lighten:id=>{const h=find(id);if(!confirm((S.d8["w"+id]||S.d8.why?"Ton pourquoi : "+(S.d8["w"+id]||S.d8.why)+"\n\n":"")+"Alléger « "+h.n+" » ?"))return;S.d8.light[id]={f:h.f,min:h.min,df:h.df};if(h.f>1)h.f--;else if(h.min>2)h.min=Math.max(2,Math.round(h.min/2));else h.df=Math.max(1,h.df-1);done()},
+ restore:id=>{Object.assign(find(id),S.d8.light[id]);delete S.d8.light[id];done()},
+ archive:id=>{const h=find(id),w=S.d8["w"+id]||S.d8.why;if(!confirm((w?"Ton pourquoi : "+w+"\n\n":"")+"Archiver « "+h.n+" » ? L'historique est gardé."))return;S.d8.arch[id]=h.end||"";h.end=ago(1);done()},
+ unarchive:id=>{find(id).end=S.d8.arch[id];delete S.d8.arch[id];done()},
+ ctx:(id,v)=>{S.d8.ctx[id]=v;done()},
+ filter:v=>{S.d8.filter=v;done()},
+ urge:()=>timer("Anti-envie",10,"Attends 10 minutes. Lève-toi, bois de l'eau, change de pièce. L'envie redescend souvent."),
+ start:id=>timer("Juste commencer",2,e(find(id).n)+" : 2 minutes seulement. Tu décides ensuite.")};
+const roots=()=>[...new Set(live().map(root))].filter(Boolean);
+
+V.discipline=()=>{init();const m=today().slice(0,7),left=J-S.d8.jokers.filter(x=>x.startsWith(m)).length,act0=live();
+ const sheet=h=>{const r=rate(h),c=top(Object.values(S.d8.fails[h.id]||{})),hr=top(S.d8.hours[h.id]||[]),hard=r&&r.n>=7&&r.p<.5;
+ return `<details class="item"><summary>${e(h.n)} <small>${health(h)}</small></summary><p>${r?`${r.ok}/${r.n} sur 14 jours`:"Pas encore de taux (habitudes quotidiennes)"}<br>Cause principale d'échec : ${c?R[c]:"aucune notée"}<br>Meilleure heure : ${hr!==undefined?`vers ${hr} h`:"à découvrir"}</p>
+ <label>Contexte <select onchange="D.ctx('${h.id}',this.value)">${CTX.map(x=>`<option value="${x}" ${(S.d8.ctx[h.id]||"")===x?"selected":""}>${x||"Partout"}</option>`).join("")}</select></label>
+ <div class="row wrap"><button onclick="D.start('${h.id}')">▶ Juste commencer</button><button onclick="D.whyH('${h.id}')">Mon pourquoi</button>${S.d8.light[h.id]?`<button onclick="D.restore('${h.id}')">Revenir au niveau d'avant</button>`:hard?`<button class="on" onclick="D.lighten('${h.id}')">Alléger (souvent ratée)</button>`:""}<button onclick="D.archive('${h.id}')">Archiver</button></div></details>`};
+ return `<h1>Discipline</h1><div class="sys"><b>Mon pourquoi</b><p>${e(S.d8.why)||"Pas encore écrit."}</p><button onclick="D.why()">Modifier</button></div>
+ <button class="main" style="width:100%" onclick="D.urge()">🛡️ Anti-envie : 10 minutes</button>
+ <h2>Jours joker (${left}/${J} ce mois)</h2><div class="item"><small>Le jour ne casse pas la série et ne coûte pas de PV. Les PV déjà perdus ne reviennent pas.</small><div class="row wrap"><button onclick="D.joker(0)">Aujourd'hui</button><button onclick="D.joker(1)">Hier</button></div></div>
+ <h2>Pause vacances ou maladie</h2><div class="row wrap">${roots().map((r,i)=>`<button onclick="D.pause(${i})">${e(r)}</button>`).join("")}</div>${S.d8.pauses.map((p,i)=>p.b>=today()?`<div class="item row sp"><span>${e(p.c)} : ${p.why} jusqu'au ${day(p.b).toLocaleDateString("fr-FR")}</span><button onclick="D.resume(${i})">Reprendre</button></div>`:"").join("")}
+ <h2>Mes habitudes</h2>${act0.map(sheet).join("")}
+ <h2>Archives</h2>${S.habits.filter(h=>h.id in S.d8.arch).map(h=>`<div class="item row sp"><span>${e(h.n)}</span><button onclick="D.unarchive('${h.id}')">Restaurer</button></div>`).join("")||'<p class="m">Rien d\'archivé.</p>'}`};
+
+/* 120 et 123 : accueil */
+const alerts=()=>{const y=ago(1),miss=missed(y),ask=miss.filter(h=>!(S.d8.fails[h.id]||{})[y]).slice(0,3),twice=miss.filter(h=>planned(h,today())&&val(h,today())<h.f);
+ return (twice.length?`<div class="item" style="border-color:var(--r)"><b>⚠️ Jamais deux fois</b><br>Rattrape aujourd'hui : ${twice.slice(0,4).map(h=>e(h.n)).join(", ")}</div>`:"")+ask.map(h=>`<div class="item">Hier, « ${e(h.n)} » n'a pas été faite. Pourquoi ?<div class="row wrap">${Object.entries(R).map(([k,l])=>`<button onclick="D.fail('${h.id}','${y}','${k}')">${l}</button>`).join("")}</div></div>`).join("")};
+const home=V.home;V.home=()=>{init();return home()+alerts()+`<div class="item" onclick="push(['discipline'])"><b>🛡️ Discipline ›</b><br><small>Anti-envie, joker, pause, santé des habitudes</small></div>`};
+const hub=V.hub;V.hub=()=>hub().replace('<div class="grid">',`<div class="grid"><button onclick="push(['discipline'])">🛡️ Discipline</button>`);
+/* 134 : filtre par contexte */
+const quests=V.quests;V.quests=()=>{init();return `<div class="row wrap">${CTX.map(c=>`<button class="${S.d8.filter===c?"on":""}" onclick="D.filter('${c}')">${c||"Partout"}</button>`).join("")}</div>`+quests()};
+/* 119, 134, 135 : sur les cartes */
+const oldDraw=draw;draw=()=>{oldDraw();init();document.querySelectorAll('#app button.check[onclick^="act"]').forEach(b=>{const h=find(b.getAttribute("onclick").split("'")[1]),box=b.nextElementSibling;if(!h||!box)return;const c=S.d8.ctx[h.id];
+ if(tab==="quests"&&!stack.length&&S.d8.filter&&c&&c!==S.d8.filter)b.parentElement.style.display="none";
+ const w=S.d8["w"+h.id]||S.d8.why,t=[health(h),c,w&&val(h,today())<h.f?"« "+w+" »":""].filter(Boolean);if(t.length)box.insertAdjacentHTML("beforeend",`<br><small>${t.map(e).join(" · ")}</small>`)})};
+/* 122 : heure de réussite */
+const oldAct=act;act=(id,n)=>{init();const h=find(id),b=val(h,today());oldAct(id,n);const a=val(h,today());if(a>b){S.d8.hours[id]=(S.d8.hours[id]||[]).concat(new Date().getHours()).slice(-60);save()}else if(a<b){(S.d8.hours[id]||[]).pop();save()}};
+const stop=stopDay;stopDay=()=>{if(S.d8.why&&!confirm("Ton pourquoi : "+S.d8.why+"\n\nArrêter quand même ?"))return;stop()};
+init();save();draw();
+})();
+</script>
+<script>
+/* === Phase 9 : religion === */
+(()=>{
+const init=()=>S.d9=Object.assign({v:1,tab:"jour",sunan:["2 rak'a avant Fajr","Duha","4 rak'a avant Dhuhr","2 rak'a après Dhuhr","2 rak'a après Maghrib","2 rak'a après Isha","Witr","Adhkar du matin","Adhkar du soir","Siwak"],ok:{},known:[],mem:{},duas:[],zakat:{a:0,d:0,n:0},omra:{but:0,mis:0,list:{"Passeport valide":0,"Visa":0,"Billets":0,"Hébergement":0,"Vaccins exigés vérifiés":0,"Ihram":0,"Apprendre les rites":0}},hadith:null,sura:1,rep:3},S.d9);
+const done=()=>{save();draw()},dayN=()=>Math.floor(day(today())/864e5);
+let data={},ui={},au=new Audio();
+/* contenus en ligne, gardés en cache pour le hors ligne */
+async function get(u){const c=window.caches&&await caches.open("obsidienne-d9");let r=c&&await c.match(u);if(!r){r=await fetch(u);if(!r.ok)throw 0;if(c)await c.put(u,r.clone())}return r.json()}
+const load=(k,fn)=>{if(k in data)return data[k];data[k]=null;fn().then(v=>{data[k]=v;draw()}).catch(()=>{data[k]=false;draw()});return null};
+const wait=v=>v===false?'<div class="item">Impossible de charger : connexion requise la première fois.<br><button onclick="R9.retry()">Réessayer</button></div>':'<p class="m">Chargement…</p>';
+const Q="https://api.alquran.cloud/v1/surah/",H="https://hadeethenc.com/api/v1/",AU=n=>`https://cdn.islamic.network/quran/audio/128/ar.alafasy/${n}.mp3`;
+const surah=()=>load("s"+S.d9.sura,async()=>{const a=(await get(Q+S.d9.sura+"/quran-uthmani")).data.ayahs,c=window.caches&&await caches.open("obsidienne-d9");for(const x of a){const r=c&&await c.match(AU(x.number));x.src=r?URL.createObjectURL(await r.blob()):AU(x.number)}return a});
+
+/* 136 */
+const qibla=()=>{const p=S.rel?.pos;if(!p)return null;const r=Math.PI/180,a=p[0]*r,b=21.4225*r,l=(39.8262-p[1])*r;return (Math.atan2(Math.sin(l),Math.cos(a)*Math.tan(b)-Math.sin(a)*Math.cos(l))/r+360)%360};
+const orient=ev=>{const h=ev.webkitCompassHeading??(ev.absolute&&ev.alpha!=null?360-ev.alpha:null),el=document.querySelector("#qn");if(h==null||!el)return;el.style.transform=`rotate(${qibla()-h-(screen.orientation?.angle||0)}deg)`};
+/* 138 */
+const third=()=>{if(!S.rel?.pos||!window.P4times)return null;const min=t=>+t.slice(0,2)*60+ +t.slice(3),at=n=>{const d=day(today());d.setDate(d.getDate()+n);return iso(d)},now=new Date(),early=now.getHours()*60+now.getMinutes()<min(P4times(today())[0]),m=min(P4times(at(early?-1:0))[3]),f=min(P4times(at(early?0:1))[0])+1440,s=Math.round(f-(f-m)/3)%1440;return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+
+const TAJ=[["Izhar","Noun sakina ou tanwin devant ء ه ع ح غ خ : on prononce le noun clairement."],["Idgham","Noun sakina ou tanwin devant ي ر م ل و ن du mot suivant : le noun se fond dans la lettre (avec nasalisation pour ي ن م و)."],["Iqlab","Noun sakina ou tanwin devant ب : le noun devient un mim, avec nasalisation."],["Ikhfa","Devant les 15 autres lettres : son du noun atténué, avec nasalisation."],["Mim sakina","Devant ب : ikhfa. Devant م : idgham. Devant les autres lettres : izhar."],["Ghunna","Noun ou mim avec shadda : nasalisation d'environ deux temps."],["Qalqala","ق ط ب ج د avec soukoun : léger rebond."],["Madd naturel","Alif, waw ou ya de prolongation : deux temps."]];
+
+const TABS={
+jour:["Jour",()=>{const t=third(),ok=S.d9.ok[today()]||[],q=qibla(),tj=TAJ[Math.floor((dayN()+3)/7)%TAJ.length];
+ return `<h2>Dernier tiers de la nuit</h2><div class="sys">${t?`<div class="big">${t}</div><small>Début estimé, de Maghrib à Fajr. Vérifie avec tes horaires.</small>`:"Renseigne ta position dans Religion."}</div>
+ <h2>Qibla</h2><div class="sys" style="text-align:center">${q===null?"Renseigne ta position dans Religion.":`<div id="qn" style="font-size:64px">⬆️</div>${Math.round(q)}° depuis le nord<br><button onclick="R9.compass()">Activer la boussole</button><br><small>Téléphone à plat, loin du métal. Sans capteur, utilise l'angle avec une boussole.</small>`}</div>
+ <h2>Sunan du jour</h2>${S.d9.sunan.map((n,i)=>`<label class="item row"><input type="checkbox" ${ok.includes(n)?"checked":""} onchange="R9.sunna(${i})"> ${e(n)}</label>`).join("")}<button onclick="R9.addSunna()">Ajouter</button>
+ <h2>Tajwid de la semaine</h2><div class="item"><b>${tj[0]}</b><br>${tj[1]}<br><small>Résumé à vérifier avec un enseignant.</small></div>`}],
+hadith:["Hadith",()=>{const h=load("h"+today(),async()=>{const c=await get(H+"categories/roots/?language=fr"),n=dayN(),cat=c[n%c.length].id,l=(await get(H+`hadeeths/list/?language=fr&category_id=${cat}&page=1&per_page=40`)).data;return get(H+"hadeeths/one/?language=fr&id="+l[n%l.length].id)});
+ return h?`<div class="sys"><p>${e(h.hadeeth)}</p><p><b>Source :</b> ${e(h.attribution||"non indiquée")}<br><b>Degré :</b> ${e(h.grade||"non indiqué")}</p><small>HadeethEnc.com, n° ${e(String(h.id))}</small></div>`:wait(h)}],
+noms:["99 noms",()=>{const l=load("n",async()=>(await get("https://api.aladhan.com/v1/asmaAlHusna")).data);if(!l)return wait(l);const n=l[dayN()%l.length],card=(x,show)=>`<div class="item"><div class="big" dir="rtl">${e(x.name)}</div>${e(x.transliteration)}${show?`<br><small>${e(x.en.meaning)} (sens en anglais)</small>`:""}<br><button onclick="R9.know(${x.number})">${S.d9.known.includes(x.number)?"✅ Appris":"Marquer appris"}</button></div>`,k=l.filter(x=>S.d9.known.includes(x.number)),r=k[(ui.rev||0)%(k.length||1)];
+ return `<h2>Nom du jour</h2>${card(n,true)}<h2>Révision (${k.length}/99)</h2>${r?card(r,ui.show)+`<div class="row"><button onclick="R9.ui('show',1)">Voir le sens</button><button onclick="R9.next()">Suivant</button></div>`:'<p class="m">Marque des noms comme appris.</p>'}`}],
+coran:["Coran",()=>{const a=surah(),test=ui.test;return `<div class="row wrap"><label>Sourate n° <input type="number" min="1" max="114" value="${S.d9.sura}" onchange="R9.sura(this.value)"></label><label>Répétitions <input type="number" min="1" max="20" value="${S.d9.rep}" onchange="R9.rep(this.value)"></label><button onclick="R9.ui('test',${!test})">${test?"Lecture":"Test de récitation"}</button><button onclick="R9.dl()">Télécharger l'audio</button><button onclick="R9.stop()">Stop</button></div>
+ ${a?a.map((x,i)=>`<div class="item"><div dir="rtl" style="font-size:24px;line-height:2" ${test&&ui["v"+i]!==1?`onclick="R9.ui('v${i}',1)"`:""}>${test&&ui["v"+i]!==1?"••••• (toucher)":x.text}</div><small>Verset ${x.numberInSurah}</small> <button onclick="R9.play(${i})">▶</button></div>`).join(""):wait(a)}<small>Texte : Tanzil via AlQuran Cloud. Audio : Mishary Alafasy, cdn.islamic.network, usage personnel et éducatif, non commercial.</small>`}],
+carte:["Mémoire",()=>`<p class="m">Touche une sourate : non apprise, en cours, apprise, solide.</p><div style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px">${Array.from({length:114},(_,i)=>`<button style="padding:8px 0;background:${["transparent","#7c5a12","#1d6b45","#6d3fd1"][S.d9.mem[i+1]||0]}" onclick="R9.mem(${i+1})">${i+1}</button>`).join("")}</div><p>${Object.values(S.d9.mem).filter(v=>v>1).length}/114 apprises</p>`],
+dua:["Du'a",()=>`<button class="main" onclick="R9.dua()">Ajouter une du'a</button>${S.d9.duas.map((d,i)=>`<div class="item" style="white-space:pre-wrap">${e(d)}<br><button onclick="R9.del(${i})">Supprimer</button></div>`).join("")}`],
+zakat:["Zakat",()=>{const z=S.d9.zakat,net=z.a-z.d;return [["a","Épargne et avoirs zakatables (€)"],["d","Dettes à déduire (€)"],["n","Nisab du jour, saisi par toi (€)"]].map(([k,l])=>`<label>${l}<input type="number" inputmode="decimal" value="${z[k]||""}" onchange="R9.z('${k}',this.value)"></label>`).join("")+`<div class="sys">${!z.n?"Saisis le nisab.":net>=z.n?`Zakat : <b>${(net*.025).toFixed(2)} €</b> (2,5 %)`:"Sous le nisab."}<br><small>Due si le nisab est détenu une année lunaire. Pour les cas particuliers, demande à une personne de science.</small></div>`}],
+omra:["Omra",()=>{const o=S.d9.omra;return `<label>Budget visé (€)<input type="number" value="${o.but||""}" onchange="R9.o('but',this.value)"></label><label>Déjà mis de côté (€)<input type="number" value="${o.mis||""}" onchange="R9.o('mis',this.value)"></label>${bar(o.mis,o.but||1)}${Object.entries(o.list).map(([k,v],i)=>`<label class="item row"><input type="checkbox" ${v?"checked":""} onchange="R9.check(${i})"> ${k}</label>`).join("")}`}]};
+
+window.R9={ui:(k,v)=>{ui[k]=v;draw()},tab:t=>{S.d9.tab=t;au.pause();done()},retry:()=>{data={};draw()},
+ compass:async()=>{try{const D=window.DeviceOrientationEvent;if(D.requestPermission&&await D.requestPermission()!=="granted")return toast("Autorisation refusée");addEventListener("ondeviceorientationabsolute" in window?"deviceorientationabsolute":"deviceorientation",orient);toast("Boussole activée")}catch(x){toast("Boussole indisponible")}},
+ sunna:i=>{const n=S.d9.sunan[i],l=S.d9.ok[today()]||[];S.d9.ok[today()]=l.includes(n)?l.filter(x=>x!==n):l.concat(n);done()},
+ addSunna:()=>{const n=prompt("Nom de la sunna");if(n){S.d9.sunan.push(n);done()}},
+ know:n=>{const k=S.d9.known;S.d9.known=k.includes(n)?k.filter(x=>x!==n):k.concat(n);done()},
+ next:()=>{ui.rev=(ui.rev||0)+1;ui.show=0;draw()},
+ sura:v=>{au.pause();S.d9.sura=Math.min(114,Math.max(1,Math.round(v)||1));ui={};done()},rep:v=>{S.d9.rep=Math.min(20,Math.max(1,Math.round(v)||1));done()},
+ play:i=>{const a=data["s"+S.d9.sura];let n=S.d9.rep;au.src=a[i].src;au.onended=()=>{if(--n>0){au.currentTime=0;au.play()}else if(a[i+1])R9.play(i+1)};au.play().catch(()=>toast("Audio indisponible"))},
+ stop:()=>{au.onended=null;au.pause()},
+ dl:async()=>{const a=data["s"+S.d9.sura];if(!a||!window.caches)return toast("Indisponible");toast("Téléchargement…");try{const c=await caches.open("obsidienne-d9");for(const x of a)await c.add(AU(x.number));delete data["s"+S.d9.sura];toast("Sourate disponible hors ligne");draw()}catch(x){toast("Échec du téléchargement")}},
+ mem:n=>{S.d9.mem[n]=((S.d9.mem[n]||0)+1)%4;done()},
+ dua:()=>form("Du'a",{},[["t","Ma du'a","area"]],o=>{if(o.t){S.d9.duas.unshift(o.t);save()}}),
+ del:i=>{if(confirm("Supprimer ?")){S.d9.duas.splice(i,1);done()}},
+ z:(k,v)=>{S.d9.zakat[k]=+v||0;done()},o:(k,v)=>{S.d9.omra[k]=+v||0;done()},
+ check:i=>{const l=S.d9.omra.list,k=Object.keys(l)[i];l[k]=l[k]?0:1;done()}};
+V.deen=()=>{init();const t=TABS[S.d9.tab]?S.d9.tab:"jour";return `<h1>Science et pratique</h1><div class="row wrap">${Object.entries(TABS).map(([k,[n]])=>`<button class="${k===t?"on":""}" onclick="R9.tab('${k}')">${n}</button>`).join("")}</div>${TABS[t][1]()}`};
+const rel=V.religion;V.religion=()=>`<button class="main" style="width:100%" onclick="push(['deen'])">📖 Coran, hadith, qibla, sunan ›</button>`+rel();
+const hub=V.hub;V.hub=()=>hub().replace('<div class="grid">',`<div class="grid"><button onclick="push(['deen'])">📖 Science</button>`);
+init();save();draw();
+})();
+</script>
+</body></html>
